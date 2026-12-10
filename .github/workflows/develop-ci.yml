@@ -58,9 +58,7 @@ jobs:
         working-directory: backend
       - name: Check backend JavaScript syntax
         run: |
-          node --check server.js
-          node --check migrate.js
-          node --check routes/academic.js
+          find . -type f -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
         working-directory: backend
       - name: Prepare legacy course fixture
         run: |

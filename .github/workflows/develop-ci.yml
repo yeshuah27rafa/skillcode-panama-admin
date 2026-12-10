@@ -1,0 +1,77 @@
+name: Skillcode develop checks
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+
+  backend-and-migrations:
+    name: Backend syntax and database migration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: skillcode_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skillcode_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/skillcode_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+      - name: Check backend JavaScript syntax
+        run: |
+          node --check server.js
+          node --check migrate.js
+          node --check routes/academic.js
+        working-directory: backend
+      - name: Prepare legacy course fixture
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE courses (id SERIAL PRIMARY KEY, syllabus JSONB NOT NULL DEFAULT '[]'::jsonb);"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO courses (syllabus) VALUES ('[\\"Fundamentos\\", \\"Álgebra\\"]'::jsonb);"
+      - name: Apply academic migration
+        run: npm run migrate
+        working-directory: backend
+      - name: Verify migration is repeatable
+        run: |
+          npm run migrate
+          test "$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM course_modules')" = "2"
+          test "$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM schema_migrations')" = "1"
+        working-directory: backend

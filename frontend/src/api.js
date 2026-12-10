@@ -2,7 +2,7 @@
 // api.js — wrapper único sobre fetch para hablar con el backend
 // ============================================================
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://skillcode-panama-admin.onrender.com/api';
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('skillcode_token');

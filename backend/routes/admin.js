@@ -141,11 +141,23 @@ router.delete('/courses/:id', async (req, res) => {
     'SELECT file_object_path FROM materials WHERE course_id = $1 AND type = $2',
     [req.params.id, 'file']
   );
+  const academicResources = await pool.query(
+    `SELECT r.storage_object_path
+     FROM content_resources r
+     JOIN course_contents c ON c.id = r.content_id
+     JOIN course_units u ON u.id = c.unit_id
+     JOIN course_modules m ON m.id = u.module_id
+     WHERE m.course_id = $1`,
+    [req.params.id]
+  );
 
   await pool.query('DELETE FROM courses WHERE id = $1', [req.params.id]);
 
   for (const material of materials.rows) {
     deleteMaterialFile(material.file_object_path).catch(() => {});
+  }
+  for (const resource of academicResources.rows) {
+    deleteMaterialFile(resource.storage_object_path).catch(() => {});
   }
 
   await logActivity(req.user, 'cursos', 'Curso eliminado', '"' + existing.rows[0].title + '" y sus materiales');

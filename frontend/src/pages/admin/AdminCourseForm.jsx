@@ -8,7 +8,7 @@ import { api } from '../../api.js';
 
 const EMPTY_FORM = {
   title: '', category: '', level: 'Principiante', summary: '', description: '',
-  durationHours: '', accent: 'teal', syllabusText: ''
+  durationHours: '', accent: 'teal', syllabusText: '', coordinatorId: ''
 };
 
 const ACCENTS = ['teal', 'amber', 'coral', 'azure'];
@@ -23,6 +23,11 @@ export default function AdminCourseForm() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(isEditing);
+  const [coordinators, setCoordinators] = useState([]);
+
+  useEffect(() => {
+    api.adminGetUsers().then((data) => setCoordinators(data.users.filter((item) => item.role === 'coordinator'))).catch(() => setCoordinators([]));
+  }, []);
 
   useEffect(() => {
     if (isEditing === false) return;
@@ -41,7 +46,8 @@ export default function AdminCourseForm() {
         description: course.description,
         durationHours: course.duration_hours,
         accent: course.accent,
-        syllabusText: course.syllabus.join('\n')
+        syllabusText: course.syllabus.join('\n'),
+        coordinatorId: course.coordinator_id ? String(course.coordinator_id) : ''
       });
     }).catch((err) => setError(err.message)).finally(() => setIsLoading(false));
   }, [id, isEditing]);
@@ -63,7 +69,8 @@ export default function AdminCourseForm() {
       description: form.description,
       durationHours: Number(form.durationHours),
       accent: form.accent,
-      syllabus: form.syllabusText.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+      syllabus: form.syllabusText.split('\n').map((line) => line.trim()).filter((line) => line.length > 0),
+      coordinatorId: form.coordinatorId || null
     };
 
     try {
@@ -132,6 +139,15 @@ export default function AdminCourseForm() {
                 {ACCENTS.map((accent) => <option key={accent} value={accent}>{accent}</option>)}
               </select>
             </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="coordinatorId">Coordinador académico (opcional)</label>
+            <select id="coordinatorId" name="coordinatorId" value={form.coordinatorId} onChange={handleChange}>
+              <option value="">Sin coordinador asignado</option>
+              {coordinators.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.email}</option>)}
+            </select>
+            <small>El coordinador asignado podrá dar seguimiento académico a este curso y gestionar su estructura y recursos. Puedes dejarlo sin asignar.</small>
           </div>
 
           <div className="field">

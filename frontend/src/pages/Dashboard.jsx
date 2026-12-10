@@ -10,9 +10,16 @@ import { useAuth } from '../context/AuthContext.jsx';
 export default function Dashboard() {
   const { user } = useAuth();
   const [enrollments, setEnrollments] = useState(null);
+  const [library, setLibrary] = useState([]);
+  const [notes, setNotes] = useState({});
+  const [libraryMessage, setLibraryMessage] = useState('');
 
   useEffect(() => {
     api.getMyEnrollments().then((data) => setEnrollments(data.enrollments)).catch(() => setEnrollments([]));
+    api.getStudentLibrary().then((data) => {
+      setLibrary(data.items);
+      setNotes(Object.fromEntries(data.items.map((item) => [item.course_id, item.note || ''])));
+    }).catch(() => setLibrary([]));
   }, []);
 
   async function handleProgress(enrollmentId, nextProgress) {
@@ -68,6 +75,45 @@ export default function Dashboard() {
             ))}
           </div>
         )}
+
+        <section style={{ marginTop: 'var(--sp-5)' }}>
+          <div className="section-head" style={{ textAlign: 'left', marginBottom: 'var(--sp-3)' }}>
+            <span className="eyebrow">Tu espacio personal</span>
+            <h2 className="section-title">Favoritos, guardados y notas</h2>
+            <p className="section-desc" style={{ marginLeft: 0 }}>Organiza los cursos que te interesan y conserva tus apuntes privados.</p>
+          </div>
+          {libraryMessage && <p className="form-success">{libraryMessage}</p>}
+          {library.length === 0 ? (
+            <div className="empty-state"><div className="empty-state__title">Tu espacio está listo</div><p>Marca cursos como favoritos o guárdalos para tenerlos siempre a mano.</p><Link to="/cursos" className="btn btn-outline">Explorar cursos</Link></div>
+          ) : (
+            <div className="dash-grid">
+              {library.map((item) => (
+                <article className="enrollment-card" key={item.course_id}>
+                  <div className="admin-row__tags">
+                    {item.is_favorite && <span className="tag tag--amber">★ Favorito</span>}
+                    {item.is_saved && <span className="tag tag--brand">Guardado</span>}
+                  </div>
+                  <h3 className="enrollment-card__title">{item.title}</h3>
+                  <p className="enrollment-card__meta">{item.category} · {item.level}</p>
+                  <label className="field" style={{ display: 'grid', gap: '0.45rem', marginTop: 'var(--sp-2)' }}>
+                    <span>Mis notas privadas</span>
+                    <textarea rows="3" maxLength="10000" value={notes[item.course_id] ?? item.note ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [item.course_id]: event.target.value }))} placeholder="Ideas, dudas o recordatorios sobre este curso..." />
+                  </label>
+                  <div className="admin-row__actions">
+                    <button type="button" className="btn btn-primary btn-sm-like" onClick={async () => {
+                      try {
+                        const saved = await api.updateStudentLibrary(item.course_id, { note: notes[item.course_id] ?? '' });
+                        setLibrary((current) => current.map((entry) => entry.course_id === item.course_id ? { ...entry, note: saved.item.note } : entry));
+                        setLibraryMessage('Tus notas se guardaron correctamente.');
+                      } catch (err) { setLibraryMessage(err.message); }
+                    }}>Guardar notas</button>
+                    <Link to={'/cursos/' + item.slug} className="btn btn-outline btn-sm-like">Abrir curso</Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
 
         <div className="mentoring-note">
           <strong>Tutorías y mentorías personalizadas:</strong> próximamente. Por ahora, cualquier duda

@@ -18,6 +18,22 @@ CREATE TABLE IF NOT EXISTS course_modules (
 CREATE INDEX IF NOT EXISTS course_modules_course_position_idx
   ON course_modules (course_id, position, id);
 
+ALTER TABLE courses
+  ADD COLUMN IF NOT EXISTS academic_structure_initialized BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Convierte cada elemento del temario existente en un módulo inicial,
+-- conservando intactos courses.syllabus y los materiales antiguos.
+INSERT INTO course_modules (course_id, title, position, legacy_syllabus_index)
+SELECT c.id, trim(item.title), (item.ordinality - 1)::integer, item.ordinality::integer
+FROM courses c
+CROSS JOIN LATERAL jsonb_array_elements_text(
+  CASE WHEN jsonb_typeof(c.syllabus) = 'array' THEN c.syllabus ELSE '[]'::jsonb END
+) WITH ORDINALITY AS item(title, ordinality)
+WHERE length(trim(item.title)) > 0
+ON CONFLICT (course_id, legacy_syllabus_index) DO NOTHING;
+
+UPDATE courses SET academic_structure_initialized = TRUE;
+
 CREATE TABLE IF NOT EXISTS course_units (
   id BIGSERIAL PRIMARY KEY,
   module_id BIGINT NOT NULL REFERENCES course_modules(id) ON DELETE CASCADE,

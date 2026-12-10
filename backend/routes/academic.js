@@ -41,6 +41,15 @@ function requiredText(value, label) {
   return null;
 }
 
+function isHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function positionValue(value, fallback = 0) {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
@@ -323,6 +332,15 @@ admin.post('/contents/:contentId/resources', handleUpload, async (req, res) => {
   if (req.file && !isStorageConfigured()) return res.status(503).json({ error: 'El almacenamiento de archivos no está configurado.' });
   if (!req.file && !String(req.body.externalUrl || '').trim()) {
     return res.status(400).json({ error: 'Debes adjuntar un archivo o indicar una URL.' });
+  }
+  if (!req.file && !isHttpUrl(String(req.body.externalUrl || '').trim())) {
+    return res.status(400).json({ error: 'La URL del recurso debe comenzar con http:// o https://.' });
+  }
+  if (req.file) {
+    const detectedType = req.file.mimetype === 'application/pdf' ? 'pdf' : 'image';
+    if (resourceType !== detectedType) {
+      return res.status(400).json({ error: 'El tipo de recurso no coincide con el archivo adjunto.' });
+    }
   }
 
   let externalUrl = String(req.body.externalUrl || '').trim() || null;

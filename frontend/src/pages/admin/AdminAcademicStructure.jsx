@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
+import '../../styles/academic.css';
 
 export default function AdminAcademicStructure() {
   const { id } = useParams();

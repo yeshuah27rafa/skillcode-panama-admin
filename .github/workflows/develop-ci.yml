@@ -72,6 +72,9 @@ jobs:
       - name: Verify migration is repeatable
         run: |
           npm run migrate
-          test "$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM course_modules')" = "2"
-          test "$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM schema_migrations')" = "1"
+          MODULE_COUNT=$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM course_modules' | tr -d '[:space:]')
+          MIGRATION_COUNT=$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM schema_migrations' | tr -d '[:space:]')
+          echo "Módulos migrados: $MODULE_COUNT; migraciones registradas: $MIGRATION_COUNT"
+          test "$MODULE_COUNT" = "2"
+          test "$MIGRATION_COUNT" = "1"
         working-directory: backend

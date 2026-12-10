@@ -70,11 +70,20 @@ router.get('/courses', async (req, res) => {
 });
 
 router.post('/courses', async (req, res) => {
-  const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
+  const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
 
   if (!title || !category || !level || !summary || !description || !durationHours || !Array.isArray(syllabus)) {
     res.status(400).json({ error: 'Faltan campos obligatorios del curso.' });
     return;
+  }
+
+  const assignedCoordinatorId = coordinatorId ? Number(coordinatorId) : null;
+  if (assignedCoordinatorId !== null) {
+    const coordinator = await pool.query("SELECT id FROM users WHERE id = $1 AND role = 'coordinator'", [assignedCoordinatorId]);
+    if (!Number.isInteger(assignedCoordinatorId) || coordinator.rowCount === 0) {
+      res.status(400).json({ error: 'El coordinador seleccionado no es válido.' });
+      return;
+    }
   }
 
   let slug = slugify(title);
@@ -84,10 +93,10 @@ router.post('/courses', async (req, res) => {
   }
 
   const inserted = await pool.query(
-    `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent, coordinator_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING *`,
-    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal']
+    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal', assignedCoordinatorId]
   );
 
   await logActivity(req.user, 'cursos', 'Curso creado', '"' + title + '" (' + category + ', ' + level + ')');
@@ -104,13 +113,24 @@ router.put('/courses/:id', async (req, res) => {
     return;
   }
 
-  const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
+  const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
+  let assignedCoordinatorId = existing.coordinator_id ?? null;
+  if (coordinatorId !== undefined) {
+    assignedCoordinatorId = coordinatorId ? Number(coordinatorId) : null;
+    if (assignedCoordinatorId !== null) {
+      const coordinator = await pool.query("SELECT id FROM users WHERE id = $1 AND role = 'coordinator'", [assignedCoordinatorId]);
+      if (!Number.isInteger(assignedCoordinatorId) || coordinator.rowCount === 0) {
+        res.status(400).json({ error: 'El coordinador seleccionado no es válido.' });
+        return;
+      }
+    }
+  }
 
   const updated = await pool.query(
     `UPDATE courses SET
        title = $1, category = $2, level = $3, summary = $4, description = $5,
-       duration_hours = $6, syllabus = $7, accent = $8
-     WHERE id = $9
+       duration_hours = $6, syllabus = $7, accent = $8, coordinator_id = $9
+     WHERE id = $10
      RETURNING *`,
     [
       title ?? existing.title,
@@ -121,6 +141,7 @@ router.put('/courses/:id', async (req, res) => {
       durationHours ?? existing.duration_hours,
       Array.isArray(syllabus) ? JSON.stringify(syllabus) : JSON.stringify(existing.syllabus),
       accent ?? existing.accent,
+      assignedCoordinatorId,
       req.params.id
     ]
   );

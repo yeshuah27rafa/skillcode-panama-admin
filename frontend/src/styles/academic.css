@@ -283,3 +283,107 @@
 .academic-inline-form textarea {
   resize: vertical;
 }
+
+ 
+/* Modal de edición de módulos y unidades */
+.academic-edit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 25, 22, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.academic-edit-modal__dialog {
+  display: grid;
+  gap: 1rem;
+  width: min(100%,  min(32rem, 100%));
+  max-height: min(90vh, 42rem);
+  overflow-y: auto;
+  padding: 1.4rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  color: var(--text, #252923);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.22);
+}
+
+.academic-edit-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.academic-edit-modal__header h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.35rem;
+}
+
+.academic-edit-modal__close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper, #f6f1e2);
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.academic-edit-modal__dialog label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.academic-edit-modal__dialog input,
+.academic-edit-modal__dialog textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.academic-edit-modal__dialog input:focus,
+.academic-edit-modal__dialog textarea:focus {
+  outline: 2px solid var(--brand, #0e6e5a);
+  outline-offset: 1px;
+}
+
+.academic-edit-modal__dialog textarea {
+  resize: vertical;
+}
+
+.academic-edit-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 480px) {
+  .academic-edit-modal__dialog {
+    padding: 1.1rem;
+  }
+
+  .academic-edit-modal__actions {
+    flex-direction: column-reverse;
+  }
+
+  .academic-edit-modal__actions .btn {
+    width: 100%;
+  }
+}

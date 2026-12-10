@@ -31,6 +31,11 @@ export const api = {
   login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request('/auth/me'),
 
+  getStudentLibrary: () => request('/student/library'),
+  updateStudentLibrary: (courseId, payload) => request('/student/library/' + courseId, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteStudentLibraryItem: (courseId) => request('/student/library/' + courseId, { method: 'DELETE' }),
+  getCoordinatorOverview: () => request('/coordinator/overview'),
+
   getCourses: (category) => request('/courses' + (category && category !== 'Todas' ? '?category=' + encodeURIComponent(category) : '')),
   getCategories: () => request('/courses/categories'),
   getCourse: (slug) => request('/courses/' + slug),

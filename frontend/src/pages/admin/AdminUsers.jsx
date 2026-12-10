@@ -220,6 +220,7 @@ export default function AdminUsers() {
                           <label htmlFor={'u-role-' + user.id}>Rol</label>
                           <select id={'u-role-' + user.id} name="role" value={editForm.role} onChange={handleEditChange} disabled={isSelf}>
                             <option value="student">Estudiante</option>
+                            <option value="coordinator">Coordinador académico</option>
                             <option value="admin">Administrador</option>
                           </select>
                         </div>

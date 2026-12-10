@@ -42,6 +42,7 @@ export default function App() {
           <Route path="/registro" element={<Register />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/coordinacion" element={<CoordinatorRoute><CoordinatorDashboard /></CoordinatorRoute>} />
+          <Route path="/coordinacion/cursos/:id/estructura" element={<CoordinatorRoute><AdminAcademicStructure /></CoordinatorRoute>} />
 
           <Route path="/admin" element={<AdminRoute><AdminCourses /></AdminRoute>} />
           <Route path="/admin/usuarios" element={<AdminRoute><AdminUsers /></AdminRoute>} />

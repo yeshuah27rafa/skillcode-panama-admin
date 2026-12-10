@@ -24,7 +24,7 @@ function cleanValue(value) {
 }
 
 const SUPABASE_URL = cleanValue(process.env.SUPABASE_URL)?.replace(/\/+$/, '');
-const SUPABASE_SERVICE_ROLE_KEY = cleanValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+const SUPABASE_SERVICE_ROLE_KEY = cleanValue(process.env.SUPABASE_SECRET_KEY) || cleanValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const BUCKET = cleanValue(process.env.SUPABASE_BUCKET) || 'materials';
 
 let client = null;
@@ -46,7 +46,7 @@ function explainStorageError(message) {
   const text = String(message || '');
 
   if (text.includes('JWS') || text.includes('Invalid JWT') || text.includes('signature')) {
-    return 'Supabase rechazó la clave del servidor (' + text + '). Revisa SUPABASE_SERVICE_ROLE_KEY en el hosting: debe ser la clave service_role (o sb_secret) del MISMO proyecto que SUPABASE_URL, sin espacios ni saltos de línea.';
+    return 'Supabase rechazó la clave del servidor (' + text + '). Revisa SUPABASE_SECRET_KEY (recomendado) o SUPABASE_SERVICE_ROLE_KEY en el hosting: usa la Secret API Key sb_secret_... o la legacy service_role del MISMO proyecto que SUPABASE_URL.';
   }
 
   if (text.includes('Bucket not found')) {

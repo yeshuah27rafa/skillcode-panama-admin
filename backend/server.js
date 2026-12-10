@@ -17,7 +17,6 @@ const PORT = process.env.PORT || 4000;
 
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(new URL('./uploads', import.meta.url).pathname));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'skillcode-backend' });

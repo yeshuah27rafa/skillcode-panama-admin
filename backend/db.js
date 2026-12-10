@@ -1,36 +1,31 @@
 // ============================================================
-// db.js — conexión a SQLite y definición de esquema.
-// Se usa better-sqlite3: síncrono, simple y suficiente para
-// el volumen de datos de una academia en etapa inicial.
+// db.js — conexión a Postgres (Supabase) y definición de esquema.
 // ============================================================
 
-import Database from 'better-sqlite3';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import pg from 'pg';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, 'data');
-const dbPath = path.join(dataDir, 'skillcode.db');
+const { Pool } = pg;
 
-fs.mkdirSync(dataDir, { recursive: true });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost')
+    ? false
+    : { rejectUnauthorized: false }
+});
 
-const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-
-db.exec(`
+await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     goal TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
+    role TEXT NOT NULL DEFAULT 'student',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 
   CREATE TABLE IF NOT EXISTS courses (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     slug TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     category TEXT NOT NULL,
@@ -38,59 +33,52 @@ db.exec(`
     summary TEXT NOT NULL,
     description TEXT NOT NULL,
     duration_hours INTEGER NOT NULL,
-    syllabus TEXT NOT NULL,
+    syllabus JSONB NOT NULL,
     accent TEXT NOT NULL DEFAULT 'teal',
-    created_at TEXT DEFAULT (datetime('now'))
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 
   CREATE TABLE IF NOT EXISTS enrollments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
     progress INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'activo',
-    enrolled_at TEXT DEFAULT (datetime('now')),
+    enrolled_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE(user_id, course_id)
   );
 
   CREATE TABLE IF NOT EXISTS materials (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-    type TEXT NOT NULL,           -- 'text' | 'file' | 'link'
+    type TEXT NOT NULL,
     title TEXT NOT NULL,
-    body TEXT,                    -- contenido de la lección (type = 'text')
-    file_path TEXT,               -- ruta pública bajo /uploads (type = 'file')
-    file_name TEXT,               -- nombre original del archivo (type = 'file')
-    url TEXT,                     -- destino externo (type = 'link')
+    body TEXT,
+    file_path TEXT,
+    file_name TEXT,
+    file_object_path TEXT,
+    url TEXT,
     position INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT DEFAULT (datetime('now'))
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
+  ALTER TABLE materials ADD COLUMN IF NOT EXISTS file_object_path TEXT;
 `);
 
-// Migración segura: agrega la columna 'role' si la base ya existía
-// de una versión anterior sin panel de administración.
-const userColumns = db.prepare("PRAGMA table_info(users)").all();
-const hasRoleColumn = userColumns.some((column) => column.name === 'role');
-if (hasRoleColumn === false) {
-  db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'");
-}
-
-// Promueve a admin la cuenta cuyo correo coincide con ADMIN_EMAIL,
-// por si el registro ocurrió antes de definir esa variable.
 const adminEmail = process.env.ADMIN_EMAIL;
 if (adminEmail !== undefined) {
-  db.prepare("UPDATE users SET role = 'admin' WHERE email = ? AND role != 'admin'")
-    .run(adminEmail.toLowerCase().trim());
+  await pool.query(
+    "UPDATE users SET role = 'admin' WHERE email = $1 AND role != 'admin'",
+    [adminEmail.toLowerCase().trim()]
+  );
 }
 
-// Auto-seed: en hosting sin shell ni disco persistente (ej. Render free),
-// el archivo .db se recrea vacío en cada arranque. Esto asegura que el
-// catálogo siempre esté disponible sin intervención manual.
-const courseCount = db.prepare('SELECT COUNT(*) AS total FROM courses').get().total;
-if (courseCount === 0) {
+const { rows } = await pool.query('SELECT COUNT(*)::int AS total FROM courses');
+if (rows[0].total === 0) {
   const { insertCourses } = await import('./seedData.js');
-  const inserted = insertCourses(db);
+  const inserted = await insertCourses(pool);
   console.log('Auto-seed: ' + inserted + ' cursos cargados al arrancar.');
 }
 
-export default db;
+export default pool;

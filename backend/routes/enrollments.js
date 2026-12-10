@@ -4,24 +4,25 @@
 // ============================================================
 
 import { Router } from 'express';
-import db from '../db.js';
+import pool from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
 router.use(requireAuth);
 
-router.get('/me', (req, res) => {
-  const rows = db.prepare(`
-    SELECT enrollments.id AS enrollment_id, enrollments.progress, enrollments.status,
-           enrollments.enrolled_at, courses.*
-    FROM enrollments
-    JOIN courses ON courses.id = enrollments.course_id
-    WHERE enrollments.user_id = ?
-    ORDER BY enrollments.enrolled_at DESC
-  `).all(req.user.id);
+router.get('/me', async (req, res) => {
+  const result = await pool.query(
+    `SELECT enrollments.id AS enrollment_id, enrollments.progress, enrollments.status,
+            enrollments.enrolled_at, courses.*
+     FROM enrollments
+     JOIN courses ON courses.id = enrollments.course_id
+     WHERE enrollments.user_id = $1
+     ORDER BY enrollments.enrolled_at DESC`,
+    [req.user.id]
+  );
 
-  const enrollments = rows.map((row) => ({
+  const enrollments = result.rows.map((row) => ({
     enrollmentId: row.enrollment_id,
     progress: row.progress,
     status: row.status,
@@ -35,14 +36,14 @@ router.get('/me', (req, res) => {
       summary: row.summary,
       durationHours: row.duration_hours,
       accent: row.accent,
-      syllabus: JSON.parse(row.syllabus)
+      syllabus: row.syllabus
     }
   }));
 
   res.json({ enrollments: enrollments });
 });
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { courseId } = req.body;
 
   if (courseId === undefined) {
@@ -50,26 +51,30 @@ router.post('/', (req, res) => {
     return;
   }
 
-  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
-  if (course === undefined) {
+  const course = await pool.query('SELECT id FROM courses WHERE id = $1', [courseId]);
+  if (course.rows.length === 0) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
   }
 
-  const already = db.prepare('SELECT id FROM enrollments WHERE user_id = ? AND course_id = ?').get(req.user.id, courseId);
-  if (already !== undefined) {
+  const already = await pool.query(
+    'SELECT id FROM enrollments WHERE user_id = $1 AND course_id = $2',
+    [req.user.id, courseId]
+  );
+  if (already.rows.length > 0) {
     res.status(409).json({ error: 'Ya estás inscrito en este curso.' });
     return;
   }
 
-  const result = db.prepare(`
-    INSERT INTO enrollments (user_id, course_id) VALUES (?, ?)
-  `).run(req.user.id, courseId);
+  const inserted = await pool.query(
+    'INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2) RETURNING id',
+    [req.user.id, courseId]
+  );
 
-  res.status(201).json({ enrollmentId: result.lastInsertRowid, message: 'Inscripción realizada con éxito.' });
+  res.status(201).json({ enrollmentId: inserted.rows[0].id, message: 'Inscripción realizada con éxito.' });
 });
 
-router.patch('/:id/progress', (req, res) => {
+router.patch('/:id/progress', async (req, res) => {
   const { progress } = req.body;
 
   if (progress === undefined || progress < 0 || progress > 100) {
@@ -77,14 +82,17 @@ router.patch('/:id/progress', (req, res) => {
     return;
   }
 
-  const enrollment = db.prepare('SELECT * FROM enrollments WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
-  if (enrollment === undefined) {
+  const enrollment = await pool.query(
+    'SELECT * FROM enrollments WHERE id = $1 AND user_id = $2',
+    [req.params.id, req.user.id]
+  );
+  if (enrollment.rows.length === 0) {
     res.status(404).json({ error: 'Inscripción no encontrada.' });
     return;
   }
 
   const status = progress >= 100 ? 'completado' : 'activo';
-  db.prepare('UPDATE enrollments SET progress = ?, status = ? WHERE id = ?').run(progress, status, req.params.id);
+  await pool.query('UPDATE enrollments SET progress = $1, status = $2 WHERE id = $3', [progress, status, req.params.id]);
 
   res.json({ message: 'Progreso actualizado.' });
 });

@@ -1,23 +1,19 @@
 // ============================================================
 // routes/admin.js — panel de administración: cursos y materiales.
 // Todas las rutas requieren sesión + rol admin.
+// Los archivos (PDF/imagen) se suben a Supabase Storage, nunca
+// al disco del servidor.
 // ============================================================
 
 import { Router } from 'express';
 import multer from 'multer';
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
-import db from '../db.js';
+import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { uploadMaterialFile, deleteMaterialFile, isStorageConfigured } from '../storage.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir = path.join(__dirname, '..', 'uploads', 'materials');
-fs.mkdirSync(uploadsDir, { recursive: true });
 
 const ALLOWED_MIME = new Set([
   'application/pdf',
@@ -27,17 +23,8 @@ const ALLOWED_MIME = new Set([
   'image/gif'
 ]);
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const uniqueSuffix = crypto.randomBytes(8).toString('hex');
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, Date.now() + '-' + uniqueSuffix + ext);
-  }
-});
-
 const upload = multer({
-  storage: storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
   fileFilter: (req, file, cb) => {
     if (ALLOWED_MIME.has(file.mimetype) === false) {
@@ -61,12 +48,12 @@ function slugify(text) {
     .replace(/(^-|-$)/g, '');
 }
 
-router.get('/courses', (req, res) => {
-  const rows = db.prepare('SELECT * FROM courses ORDER BY id DESC').all();
-  res.json({ courses: rows.map((row) => ({ ...row, syllabus: JSON.parse(row.syllabus) })) });
+router.get('/courses', async (req, res) => {
+  const result = await pool.query('SELECT * FROM courses ORDER BY id DESC');
+  res.json({ courses: result.rows });
 });
 
-router.post('/courses', (req, res) => {
+router.post('/courses', async (req, res) => {
   const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
 
   if (!title || !category || !level || !summary || !description || !durationHours || !Array.isArray(syllabus)) {
@@ -75,22 +62,25 @@ router.post('/courses', (req, res) => {
   }
 
   let slug = slugify(title);
-  const exists = db.prepare('SELECT id FROM courses WHERE slug = ?').get(slug);
-  if (exists !== undefined) {
+  const exists = await pool.query('SELECT id FROM courses WHERE slug = $1', [slug]);
+  if (exists.rows.length > 0) {
     slug = slug + '-' + crypto.randomBytes(2).toString('hex');
   }
 
-  const result = db.prepare(`
-    INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal');
+  const inserted = await pool.query(
+    `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING *`,
+    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal']
+  );
 
-  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(result.lastInsertRowid);
-  res.status(201).json({ course: { ...course, syllabus: JSON.parse(course.syllabus) } });
+  res.status(201).json({ course: inserted.rows[0] });
 });
 
-router.put('/courses/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
+router.put('/courses/:id', async (req, res) => {
+  const existingResult = await pool.query('SELECT * FROM courses WHERE id = $1', [req.params.id]);
+  const existing = existingResult.rows[0];
+
   if (existing === undefined) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
@@ -98,40 +88,44 @@ router.put('/courses/:id', (req, res) => {
 
   const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
 
-  db.prepare(`
-    UPDATE courses SET
-      title = ?, category = ?, level = ?, summary = ?, description = ?,
-      duration_hours = ?, syllabus = ?, accent = ?
-    WHERE id = ?
-  `).run(
-    title ?? existing.title,
-    category ?? existing.category,
-    level ?? existing.level,
-    summary ?? existing.summary,
-    description ?? existing.description,
-    durationHours ?? existing.duration_hours,
-    Array.isArray(syllabus) ? JSON.stringify(syllabus) : existing.syllabus,
-    accent ?? existing.accent,
-    req.params.id
+  const updated = await pool.query(
+    `UPDATE courses SET
+       title = $1, category = $2, level = $3, summary = $4, description = $5,
+       duration_hours = $6, syllabus = $7, accent = $8
+     WHERE id = $9
+     RETURNING *`,
+    [
+      title ?? existing.title,
+      category ?? existing.category,
+      level ?? existing.level,
+      summary ?? existing.summary,
+      description ?? existing.description,
+      durationHours ?? existing.duration_hours,
+      Array.isArray(syllabus) ? JSON.stringify(syllabus) : JSON.stringify(existing.syllabus),
+      accent ?? existing.accent,
+      req.params.id
+    ]
   );
 
-  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
-  res.json({ course: { ...course, syllabus: JSON.parse(course.syllabus) } });
+  res.json({ course: updated.rows[0] });
 });
 
-router.delete('/courses/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
-  if (existing === undefined) {
+router.delete('/courses/:id', async (req, res) => {
+  const existing = await pool.query('SELECT id FROM courses WHERE id = $1', [req.params.id]);
+  if (existing.rows.length === 0) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
   }
 
-  const materials = db.prepare('SELECT file_path FROM materials WHERE course_id = ? AND type = ?').all(req.params.id, 'file');
-  db.prepare('DELETE FROM courses WHERE id = ?').run(req.params.id);
+  const materials = await pool.query(
+    'SELECT file_object_path FROM materials WHERE course_id = $1 AND type = $2',
+    [req.params.id, 'file']
+  );
 
-  for (const material of materials) {
-    const absolutePath = path.join(__dirname, '..', material.file_path.replace(/^\/uploads/, 'uploads'));
-    fs.unlink(absolutePath, () => {});
+  await pool.query('DELETE FROM courses WHERE id = $1', [req.params.id]);
+
+  for (const material of materials.rows) {
+    deleteMaterialFile(material.file_object_path).catch(() => {});
   }
 
   res.json({ message: 'Curso eliminado.' });
@@ -141,12 +135,15 @@ router.delete('/courses/:id', (req, res) => {
    MATERIALES
 ------------------------------------------------------------ */
 
-router.get('/materials/:courseId', (req, res) => {
-  const rows = db.prepare('SELECT * FROM materials WHERE course_id = ? ORDER BY position, id').all(req.params.courseId);
-  res.json({ materials: rows });
+router.get('/materials/:courseId', async (req, res) => {
+  const result = await pool.query(
+    'SELECT * FROM materials WHERE course_id = $1 ORDER BY position, id',
+    [req.params.courseId]
+  );
+  res.json({ materials: result.rows });
 });
 
-router.post('/materials', upload.single('file'), (req, res) => {
+router.post('/materials', upload.single('file'), async (req, res) => {
   const { courseId, type, title, body, url } = req.body;
 
   if (!courseId || !type || !title) {
@@ -164,37 +161,61 @@ router.post('/materials', upload.single('file'), (req, res) => {
     return;
   }
 
+  if (type === 'file' && isStorageConfigured() === false) {
+    res.status(503).json({ error: 'El almacenamiento de archivos no está configurado en el servidor todavía.' });
+    return;
+  }
+
   if (type === 'link' && (!url || url.trim().length === 0)) {
     res.status(400).json({ error: 'Debes indicar un enlace para este tipo de material.' });
     return;
   }
 
-  const filePath = req.file !== undefined ? '/uploads/materials/' + req.file.filename : null;
-  const fileName = req.file !== undefined ? req.file.originalname : null;
+  let filePath = null;
+  let fileName = null;
+  let fileObjectPath = null;
 
-  const maxPosition = db.prepare('SELECT MAX(position) AS maxPos FROM materials WHERE course_id = ?').get(courseId).maxPos;
+  if (type === 'file') {
+    try {
+      const uploadResult = await uploadMaterialFile(req.file);
+      filePath = uploadResult.publicUrl;
+      fileObjectPath = uploadResult.objectPath;
+      fileName = req.file.originalname;
+    } catch (err) {
+      res.status(502).json({ error: err.message });
+      return;
+    }
+  }
 
-  const result = db.prepare(`
-    INSERT INTO materials (course_id, type, title, body, file_path, file_name, url, position)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(courseId, type, title, body || null, filePath, fileName, url || null, (maxPosition ?? -1) + 1);
+  const maxPositionResult = await pool.query(
+    'SELECT MAX(position) AS "maxPos" FROM materials WHERE course_id = $1',
+    [courseId]
+  );
+  const nextPosition = (maxPositionResult.rows[0].maxPos ?? -1) + 1;
 
-  const material = db.prepare('SELECT * FROM materials WHERE id = ?').get(result.lastInsertRowid);
-  res.status(201).json({ material: material });
+  const inserted = await pool.query(
+    `INSERT INTO materials (course_id, type, title, body, file_path, file_name, file_object_path, url, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING *`,
+    [courseId, type, title, body || null, filePath, fileName, fileObjectPath, url || null, nextPosition]
+  );
+
+  res.status(201).json({ material: inserted.rows[0] });
 });
 
-router.delete('/materials/:id', (req, res) => {
-  const material = db.prepare('SELECT * FROM materials WHERE id = ?').get(req.params.id);
+router.delete('/materials/:id', async (req, res) => {
+  const result = await pool.query('SELECT * FROM materials WHERE id = $1', [req.params.id]);
+  const material = result.rows[0];
+
   if (material === undefined) {
     res.status(404).json({ error: 'Material no encontrado.' });
     return;
   }
 
-  db.prepare('DELETE FROM materials WHERE id = ?').run(req.params.id);
+  await pool.query('DELETE FROM materials WHERE id = $1', [req.params.id]);
 
-  if (material.type === 'file' && material.file_path !== null) {
-    const absolutePath = path.join(__dirname, '..', material.file_path.replace(/^\/uploads/, 'uploads'));
-    fs.unlink(absolutePath, () => {});
+  if (material.type === 'file' && material.file_object_path !== null) {
+    deleteMaterialFile(material.file_object_path).catch(() => {});
   }
 
   res.json({ message: 'Material eliminado.' });

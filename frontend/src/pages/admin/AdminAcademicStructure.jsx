@@ -58,13 +58,6 @@ export default function AdminAcademicStructure() {
     }
   }
 
-  async function addModule() {
-    const title = window.prompt('Nombre del nuevo módulo:');
-    if (!title?.trim()) return;
-    const description = window.prompt('Descripción breve del módulo (opcional):') || '';
-    await runAction(() => api.adminCreateModule(id, { title: title.trim(), description, position: modules.length }));
-  }
-
   async function editModule(module) {
     const title = window.prompt('Editar nombre del módulo:', module.title);
     if (!title?.trim()) return;
@@ -90,7 +83,13 @@ export default function AdminAcademicStructure() {
     const current = inlineForm;
     const values = { ...formValues };
     await runAction(async () => {
-      if (current.type === 'unit') {
+      if (current.type === 'module') {
+        await api.adminCreateModule(id, {
+          title,
+          description: values.description.trim(),
+          position: modules.length
+        });
+      } else if (current.type === 'unit') {
         await api.adminCreateUnit(current.parent.id, {
           title,
           description: values.description.trim(),
@@ -168,8 +167,25 @@ export default function AdminAcademicStructure() {
         <p className="section-desc">Organiza el curso en módulos, unidades, contenidos y recursos. Esta estructura no crea bloqueos para los estudiantes.</p>
         <div className="academic-admin__toolbar">
           <Link to="/admin" className="btn btn-outline">← Volver a cursos</Link>
-          <button type="button" className="btn btn-primary" onClick={addModule} disabled={working}>+ Añadir módulo</button>
+          <button type="button" className="btn btn-primary" onClick={() => openInlineForm('module', { id })} disabled={working}>+ Añadir módulo</button>
         </div>
+        {inlineForm?.type === 'module' && (
+          <form className="academic-inline-form" onSubmit={submitInlineForm}>
+            <h3>Nuevo módulo</h3>
+            <label>
+              Nombre del módulo
+              <input autoFocus value={formValues.title} onChange={(event) => setFormValues((v) => ({ ...v, title: event.target.value }))} placeholder="Ej. Introducción" required />
+            </label>
+            <label>
+              Descripción (opcional)
+              <textarea value={formValues.description} onChange={(event) => setFormValues((v) => ({ ...v, description: event.target.value }))} rows="2" placeholder="Describe brevemente este módulo" />
+            </label>
+            <div className="academic-node__actions">
+              <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
+              <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.title.trim()}>{working ? 'Guardando...' : 'Crear módulo'}</button>
+            </div>
+          </form>
+        )}
         {error && <p className="form-error">{error}</p>}
         {modules.length === 0 ? (
           <div className="empty-state">

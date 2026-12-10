@@ -16,7 +16,7 @@ export default function AdminAcademicStructure() {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [inlineForm, setInlineForm] = useState(null);
-  const [formValues, setFormValues] = useState({ title: '', description: '', body: '' });
+  const [formValues, setFormValues] = useState({ title: '', description: '', body: '', externalUrl: '' });
 
   async function loadStructure() {
     setError('');
@@ -67,7 +67,7 @@ export default function AdminAcademicStructure() {
 
   function openInlineForm(type, parent) {
     setInlineForm({ type, parent });
-    setFormValues({ title: '', description: '', body: '' });
+    setFormValues({ title: '', description: '', body: '', externalUrl: '' });
   }
 
   function closeInlineForm() {
@@ -105,6 +105,13 @@ export default function AdminAcademicStructure() {
           blocks,
           position: current.parent.contents.length
         });
+      } else if (current.type === 'resource') {
+        if (!values.externalUrl.trim()) throw new Error('La URL del recurso es obligatoria.');
+        const data = new FormData();
+        data.append('title', title);
+        data.append('resourceType', 'link');
+        data.append('externalUrl', values.externalUrl.trim());
+        await api.adminCreateResource(current.parent.id, data);
       }
     });
     closeInlineForm();
@@ -130,15 +137,7 @@ export default function AdminAcademicStructure() {
   }
 
   async function addLink(content) {
-    const title = window.prompt('Nombre del recurso:');
-    if (!title?.trim()) return;
-    const externalUrl = window.prompt('URL del recurso:');
-    if (!externalUrl?.trim()) return;
-    const data = new FormData();
-    data.append('title', title.trim());
-    data.append('resourceType', 'link');
-    data.append('externalUrl', externalUrl.trim());
-    await runAction(() => api.adminCreateResource(content.id, data));
+    openInlineForm('resource', content);
   }
 
   async function addFile(content, file) {
@@ -282,6 +281,24 @@ export default function AdminAcademicStructure() {
                                     </label>
                                   </div>
                                 </div>
+                                {inlineForm?.type === 'resource' && inlineForm.parent.id === content.id && (
+                                  <form className="academic-inline-form" onSubmit={submitInlineForm}>
+                                    <h4>Añadir enlace al contenido</h4>
+                                    <p className="academic-node__empty">Agrega un recurso externo para que el estudiante pueda consultarlo desde esta lección.</p>
+                                    <label>
+                                      Nombre del recurso
+                                      <input autoFocus value={formValues.title} onChange={(event) => setFormValues((v) => ({ ...v, title: event.target.value }))} placeholder="Ej. Documentación oficial" required />
+                                    </label>
+                                    <label>
+                                      URL del recurso
+                                      <input type="url" value={formValues.externalUrl} onChange={(event) => setFormValues((v) => ({ ...v, externalUrl: event.target.value }))} placeholder="https://..." required />
+                                    </label>
+                                    <div className="academic-node__actions">
+                                      <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
+                                      <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.title.trim() || !formValues.externalUrl.trim()}>{working ? 'Guardando...' : 'Añadir enlace'}</button>
+                                    </div>
+                                  </form>
+                                )}
                                 {(content.blocks || []).map((block, index) => (
                                   <p className="academic-content__preview" key={index}>{block.content}</p>
                                 ))}

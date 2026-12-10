@@ -54,8 +54,16 @@
    color: el texto gris sobre el fondo verde no se leía. Aquí se corrige. */
 .navbar__auth .btn { padding: 0.8rem var(--sp-3); line-height: 1.2; }
 .navbar__auth a.btn-outline:hover { color: var(--paper); }
-.navbar__auth a.btn-soft-yellow,
-.navbar__auth a.btn-soft-yellow:hover { color: var(--ink); }
+.navbar__auth a.btn-soft-yellow {
+  background: var(--brand);
+  color: var(--yellow-soft);
+  border-color: var(--brand);
+}
+.navbar__auth a.btn-soft-yellow:hover {
+  background: var(--brand-dark);
+  color: var(--yellow-soft);
+  border-color: var(--brand-dark);
+}
 
 .navbar__user {
   display: flex;

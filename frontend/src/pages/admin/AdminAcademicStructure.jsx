@@ -78,11 +78,22 @@ export default function AdminAcademicStructure() {
     if (!title || !editingItem) return;
 
     const current = editingItem;
-    await runAction(() => current.type === 'module'
-      ? api.adminUpdateModule(current.item.id, { title, description: editValues.description.trim() })
-      : api.adminUpdateUnit(current.item.id, { title, description: editValues.description.trim() }));
-    setEditingItem(null);
-    setEditValues({ title: '', description: '' });
+    setWorking(true);
+    setError('');
+    try {
+      if (current.type === 'module') {
+        await api.adminUpdateModule(current.item.id, { title, description: editValues.description.trim() });
+      } else {
+        await api.adminUpdateUnit(current.item.id, { title, description: editValues.description.trim() });
+      }
+      await loadStructure();
+      setEditingItem(null);
+      setEditValues({ title: '', description: '' });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setWorking(false);
+    }
   }
 
   async function editModule(module) {

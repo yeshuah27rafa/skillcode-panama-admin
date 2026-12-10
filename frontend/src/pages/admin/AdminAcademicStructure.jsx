@@ -1,0 +1,232 @@
+// ============================================================
+// AdminAcademicStructure.jsx — editor inicial de la estructura
+// Curso → Módulos → Unidades → Contenidos → Recursos.
+// ============================================================
+
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api } from '../../api.js';
+
+export default function AdminAcademicStructure() {
+  const { id } = useParams();
+  const [course, setCourse] = useState(null);
+  const [modules, setModules] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
+
+  async function loadStructure() {
+    setError('');
+    const coursesData = await api.adminGetCourses();
+    const selected = coursesData.courses.find((item) => String(item.id) === id);
+    if (!selected) throw new Error('Curso no encontrado.');
+    setCourse(selected);
+
+    const moduleData = await api.adminGetModules(id);
+    const nested = await Promise.all(moduleData.modules.map(async (module) => {
+      const unitData = await api.adminGetUnits(module.id);
+      const units = await Promise.all(unitData.units.map(async (unit) => {
+        const contentData = await api.adminGetContents(unit.id);
+        const contents = await Promise.all(contentData.contents.map(async (content) => {
+          const resourceData = await api.adminGetResources(content.id);
+          return { ...content, resources: resourceData.resources };
+        }));
+        return { ...unit, contents };
+      }));
+      return { ...module, units };
+    }));
+    setModules(nested);
+  }
+
+  useEffect(() => {
+    loadStructure().catch((err) => setError(err.message)).finally(() => setLoading(false));
+  }, [id]);
+
+  async function runAction(action) {
+    setWorking(true);
+    setError('');
+    try {
+      await action();
+      await loadStructure();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function addModule() {
+    const title = window.prompt('Nombre del nuevo módulo:');
+    if (!title?.trim()) return;
+    const description = window.prompt('Descripción breve del módulo (opcional):') || '';
+    await runAction(() => api.adminCreateModule(id, { title: title.trim(), description, position: modules.length }));
+  }
+
+  async function editModule(module) {
+    const title = window.prompt('Editar nombre del módulo:', module.title);
+    if (!title?.trim()) return;
+    const description = window.prompt('Editar descripción:', module.description || '') ?? module.description;
+    await runAction(() => api.adminUpdateModule(module.id, { title: title.trim(), description }));
+  }
+
+  async function addUnit(module) {
+    const title = window.prompt('Nombre de la nueva unidad:');
+    if (!title?.trim()) return;
+    const description = window.prompt('Descripción breve de la unidad (opcional):') || '';
+    await runAction(() => api.adminCreateUnit(module.id, { title: title.trim(), description, position: module.units.length }));
+  }
+
+  async function editUnit(unit) {
+    const title = window.prompt('Editar nombre de la unidad:', unit.title);
+    if (!title?.trim()) return;
+    const description = window.prompt('Editar descripción:', unit.description || '') ?? unit.description;
+    await runAction(() => api.adminUpdateUnit(unit.id, { title: title.trim(), description }));
+  }
+
+  async function addContent(unit) {
+    const title = window.prompt('Título del contenido o lección:');
+    if (!title?.trim()) return;
+    const body = window.prompt('Texto inicial del contenido (puedes dejarlo vacío):') || '';
+    const blocks = body.trim() ? [{ type: 'text', content: body.trim() }] : [];
+    await runAction(() => api.adminCreateContent(unit.id, {
+      title: title.trim(), summary: '', contentType: 'lesson', blocks, position: unit.contents.length
+    }));
+  }
+
+  async function editContent(content) {
+    const title = window.prompt('Editar título del contenido:', content.title);
+    if (!title?.trim()) return;
+    const firstText = (content.blocks || []).find((block) => block.type === 'text')?.content || '';
+    const body = window.prompt('Editar texto principal:', firstText);
+    if (body === null) return;
+    const blocks = body.trim() ? [{ type: 'text', content: body.trim() }] : [];
+    await runAction(() => api.adminUpdateContent(content.id, { title: title.trim(), blocks }));
+  }
+
+  async function addLink(content) {
+    const title = window.prompt('Nombre del recurso:');
+    if (!title?.trim()) return;
+    const externalUrl = window.prompt('URL del recurso:');
+    if (!externalUrl?.trim()) return;
+    const data = new FormData();
+    data.append('title', title.trim());
+    data.append('resourceType', 'link');
+    data.append('externalUrl', externalUrl.trim());
+    await runAction(() => api.adminCreateResource(content.id, data));
+  }
+
+  async function addFile(content, file) {
+    if (!file) return;
+    const data = new FormData();
+    data.append('title', file.name);
+    data.append('resourceType', file.type === 'application/pdf' ? 'pdf' : 'image');
+    data.append('file', file);
+    await runAction(() => api.adminCreateResource(content.id, data));
+  }
+
+  async function removeItem(label, action) {
+    if (!window.confirm('¿Eliminar ' + label + '? Esta acción también elimina sus elementos dependientes.')) return;
+    await runAction(action);
+  }
+
+  if (loading) {
+    return <div className="container page-section"><p className="loading-dots">cargando estructura académica...</p></div>;
+  }
+
+  return (
+    <section className="page-section">
+      <div className="container academic-admin">
+        <span className="eyebrow">Panel admin · Estructura académica</span>
+        <h1 className="section-title">{course?.title || 'Estructura del curso'}</h1>
+        <p className="section-desc">Organiza el curso en módulos, unidades, contenidos y recursos. Esta estructura no crea bloqueos para los estudiantes.</p>
+        <div className="academic-admin__toolbar">
+          <Link to="/admin" className="btn btn-outline">← Volver a cursos</Link>
+          <button type="button" className="btn btn-primary" onClick={addModule} disabled={working}>+ Añadir módulo</button>
+        </div>
+        {error && <p className="form-error">{error}</p>}
+        {modules.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state__title">Este curso todavía no tiene módulos</div>
+            <p>Si tenía un temario anterior, sus elementos aparecerán aquí como módulos después de aplicar la migración académica.</p>
+          </div>
+        ) : (
+          <div className="academic-tree">
+            {modules.map((module, moduleIndex) => (
+              <article className="academic-node academic-node--module" key={module.id}>
+                <div className="academic-node__head">
+                  <div>
+                    <span className="academic-node__eyebrow">Módulo {moduleIndex + 1}</span>
+                    <h2>{module.title}</h2>
+                    {module.description && <p>{module.description}</p>}
+                  </div>
+                  <div className="academic-node__actions">
+                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editModule(module)} disabled={working}>Editar</button>
+                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el módulo', () => api.adminDeleteModule(module.id))} disabled={working}>Eliminar</button>
+                    <button type="button" className="btn btn-primary btn-sm-like" onClick={() => addUnit(module)} disabled={working}>+ Unidad</button>
+                  </div>
+                </div>
+                {module.units.length === 0 ? <p className="academic-node__empty">Aún no hay unidades en este módulo.</p> : (
+                  <div className="academic-units">
+                    {module.units.map((unit, unitIndex) => (
+                      <section className="academic-node academic-node--unit" key={unit.id}>
+                        <div className="academic-node__head">
+                          <div>
+                            <span className="academic-node__eyebrow">Unidad {moduleIndex + 1}.{unitIndex + 1}</span>
+                            <h3>{unit.title}</h3>
+                            {unit.description && <p>{unit.description}</p>}
+                          </div>
+                          <div className="academic-node__actions">
+                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editUnit(unit)} disabled={working}>Editar</button>
+                            <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('la unidad', () => api.adminDeleteUnit(unit.id))} disabled={working}>Eliminar</button>
+                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => addContent(unit)} disabled={working}>+ Contenido</button>
+                          </div>
+                        </div>
+                        {unit.contents.length === 0 ? <p className="academic-node__empty">Aún no hay contenidos en esta unidad.</p> : (
+                          <div className="academic-contents">
+                            {unit.contents.map((content, contentIndex) => (
+                              <article className="academic-content" key={content.id}>
+                                <div className="academic-content__head">
+                                  <div>
+                                    <span className="academic-node__eyebrow">Contenido {moduleIndex + 1}.{unitIndex + 1}.{contentIndex + 1}</span>
+                                    <h4>{content.title}</h4>
+                                    <span className="academic-content__meta">{content.content_type} · {(content.blocks || []).length} bloques · {content.resources.length} recursos</span>
+                                  </div>
+                                  <div className="academic-node__actions">
+                                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editContent(content)} disabled={working}>Editar</button>
+                                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el contenido', () => api.adminDeleteContent(content.id))} disabled={working}>Eliminar</button>
+                                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => addLink(content)} disabled={working}>+ Enlace</button>
+                                    <label className="btn btn-outline btn-sm-like academic-file-button">
+                                      + PDF/imagen
+                                      <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" onChange={(event) => addFile(content, event.target.files?.[0])} disabled={working} />
+                                    </label>
+                                  </div>
+                                </div>
+                                {(content.blocks || []).map((block, index) => (
+                                  <p className="academic-content__preview" key={index}>{block.content}</p>
+                                ))}
+                                {content.resources.length > 0 && (
+                                  <ul className="academic-resource-list">
+                                    {content.resources.map((resource) => (
+                                      <li key={resource.id}>
+                                        <span>{resource.resource_type.toUpperCase()} · {resource.title}</span>
+                                        <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el recurso', () => api.adminDeleteResource(resource.id))} disabled={working}>Eliminar</button>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </article>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

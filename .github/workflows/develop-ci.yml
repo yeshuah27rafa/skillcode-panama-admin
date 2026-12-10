@@ -65,7 +65,7 @@ jobs:
       - name: Prepare legacy course fixture
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE courses (id SERIAL PRIMARY KEY, syllabus JSONB NOT NULL DEFAULT '[]'::jsonb);"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO courses (syllabus) VALUES ('[\\"Fundamentos\\", \\"Álgebra\\"]'::jsonb);"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'INSERT INTO courses (syllabus) VALUES ($["Fundamentos", "Álgebra"]$::jsonb);'
       - name: Apply academic migration
         run: npm run migrate
         working-directory: backend

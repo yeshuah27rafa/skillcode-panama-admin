@@ -50,6 +50,26 @@ async function deleteStoredObjects(paths) {
   await Promise.all(paths.filter(Boolean).map((path) => deleteMaterialFile(path).catch(() => {})));
 }
 
+async function ensureLegacyModules(courseId) {
+  const course = await pool.query(
+    'SELECT syllabus, academic_structure_initialized FROM courses WHERE id = $1',
+    [courseId]
+  );
+  if (course.rowCount === 0 || course.rows[0].academic_structure_initialized) return;
+
+  await pool.query(
+    `INSERT INTO course_modules (course_id, title, position, legacy_syllabus_index)
+     SELECT $1, trim(item.title), (item.ordinality - 1)::integer, item.ordinality::integer
+     FROM jsonb_array_elements_text(
+       CASE WHEN jsonb_typeof($2::jsonb) = 'array' THEN $2::jsonb ELSE '[]'::jsonb END
+     ) WITH ORDINALITY AS item(title, ordinality)
+     WHERE length(trim(item.title)) > 0
+     ON CONFLICT (course_id, legacy_syllabus_index) DO NOTHING`,
+    [courseId, JSON.stringify(course.rows[0].syllabus || [])]
+  );
+  await pool.query('UPDATE courses SET academic_structure_initialized = TRUE WHERE id = $1', [courseId]);
+}
+
 async function resourcePathsFor(where, values) {
   const result = await pool.query(
     `SELECT r.storage_object_path
@@ -70,6 +90,7 @@ router.get('/courses/:slug/structure', async (req, res) => {
   if (courseResult.rowCount === 0) return res.status(404).json({ error: 'Curso no encontrado.' });
 
   const courseId = courseResult.rows[0].id;
+  await ensureLegacyModules(courseId);
   const moduleResult = await pool.query(
     'SELECT id, title, description, position FROM course_modules WHERE course_id = $1 ORDER BY position, id',
     [courseId]
@@ -136,6 +157,7 @@ admin.use(requireAuth, requireAdmin);
 
 // MÓDULOS
 admin.get('/courses/:courseId/modules', async (req, res) => {
+  await ensureLegacyModules(req.params.courseId);
   const result = await pool.query(
     'SELECT * FROM course_modules WHERE course_id = $1 ORDER BY position, id',
     [req.params.courseId]

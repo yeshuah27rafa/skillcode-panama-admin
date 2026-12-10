@@ -147,7 +147,7 @@ export default function AdminCourseForm() {
               <option value="">Sin coordinador asignado</option>
               {coordinators.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.email}</option>)}
             </select>
-            <small>El coordinador asignado podrá dar seguimiento académico a este curso y gestionar su estructura y recursos. Puedes dejarlo sin asignar.</small>
+            <small>El coordinador asignado podrá consultar las inscripciones y el progreso de los estudiantes de este curso desde su panel. Puedes dejarlo sin asignar.</small>
           </div>
 
           <div className="field">

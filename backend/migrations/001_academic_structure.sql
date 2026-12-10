@@ -1,0 +1,83 @@
+-- Skillcode Panamá — estructura académica v1
+-- Ejecutar mediante: npm run migrate
+-- No modifica ni elimina courses.syllabus ni materials; ambos se conservan para compatibilidad.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS course_modules (
+  id BIGSERIAL PRIMARY KEY,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 0,
+  legacy_syllabus_index INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_modules_title_nonempty CHECK (length(trim(title)) > 0),
+  CONSTRAINT course_modules_legacy_index_unique UNIQUE (course_id, legacy_syllabus_index)
+);
+
+CREATE INDEX IF NOT EXISTS course_modules_course_position_idx
+  ON course_modules (course_id, position, id);
+
+CREATE TABLE IF NOT EXISTS course_units (
+  id BIGSERIAL PRIMARY KEY,
+  module_id BIGINT NOT NULL REFERENCES course_modules(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_units_title_nonempty CHECK (length(trim(title)) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS course_units_module_position_idx
+  ON course_units (module_id, position, id);
+
+CREATE TABLE IF NOT EXISTS course_contents (
+  id BIGSERIAL PRIMARY KEY,
+  unit_id BIGINT NOT NULL REFERENCES course_units(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
+  content_type TEXT NOT NULL DEFAULT 'lesson'
+    CHECK (content_type IN ('lesson', 'reading', 'exercise', 'video', 'activity')),
+  blocks JSONB NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(blocks) = 'array'),
+  estimated_minutes INTEGER CHECK (estimated_minutes IS NULL OR estimated_minutes >= 0),
+  position INTEGER NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_contents_title_nonempty CHECK (length(trim(title)) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS course_contents_unit_position_idx
+  ON course_contents (unit_id, position, id);
+
+CREATE TABLE IF NOT EXISTS content_resources (
+  id BIGSERIAL PRIMARY KEY,
+  content_id BIGINT NOT NULL REFERENCES course_contents(id) ON DELETE CASCADE,
+  resource_type TEXT NOT NULL
+    CHECK (resource_type IN ('pdf', 'image', 'video', 'link', 'document', 'code', 'canva', 'other')),
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  external_url TEXT,
+  storage_object_path TEXT,
+  file_name TEXT,
+  mime_type TEXT,
+  size_bytes BIGINT CHECK (size_bytes IS NULL OR size_bytes >= 0),
+  position INTEGER NOT NULL DEFAULT 0,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb
+    CHECK (jsonb_typeof(metadata) = 'object'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT content_resources_title_nonempty CHECK (length(trim(title)) > 0),
+  CONSTRAINT content_resources_location_required CHECK (
+    external_url IS NOT NULL OR storage_object_path IS NOT NULL
+  )
+);
+
+CREATE INDEX IF NOT EXISTS content_resources_content_position_idx
+  ON content_resources (content_id, position, id);
+
+COMMIT;

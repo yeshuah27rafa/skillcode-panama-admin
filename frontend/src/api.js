@@ -40,6 +40,26 @@ export const api = {
   updateProgress: (enrollmentId, progress) => request('/enrollments/' + enrollmentId + '/progress', { method: 'PATCH', body: JSON.stringify({ progress }) }),
 
   getCourseMaterials: (slug) => request('/courses/' + slug + '/materials'),
+  getCourseStructure: (slug) => request('/academic/courses/' + slug + '/structure'),
+
+  adminGetModules: (courseId) => request('/academic/admin/courses/' + courseId + '/modules'),
+  adminCreateModule: (courseId, payload) => request('/academic/admin/courses/' + courseId + '/modules', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateModule: (id, payload) => request('/academic/admin/modules/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminDeleteModule: (id) => request('/academic/admin/modules/' + id, { method: 'DELETE' }),
+
+  adminGetUnits: (moduleId) => request('/academic/admin/modules/' + moduleId + '/units'),
+  adminCreateUnit: (moduleId, payload) => request('/academic/admin/modules/' + moduleId + '/units', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateUnit: (id, payload) => request('/academic/admin/units/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminDeleteUnit: (id) => request('/academic/admin/units/' + id, { method: 'DELETE' }),
+
+  adminGetContents: (unitId) => request('/academic/admin/units/' + unitId + '/contents'),
+  adminCreateContent: (unitId, payload) => request('/academic/admin/units/' + unitId + '/contents', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateContent: (id, payload) => request('/academic/admin/contents/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminDeleteContent: (id) => request('/academic/admin/contents/' + id, { method: 'DELETE' }),
+
+  adminGetResources: (contentId) => request('/academic/admin/contents/' + contentId + '/resources'),
+  adminCreateResource: (contentId, formData) => request('/academic/admin/contents/' + contentId + '/resources', { method: 'POST', body: formData }),
+  adminDeleteResource: (id) => request('/academic/admin/resources/' + id, { method: 'DELETE' }),
 
   adminGetCourses: () => request('/admin/courses'),
   adminCreateCourse: (payload) => request('/admin/courses', { method: 'POST', body: JSON.stringify(payload) }),

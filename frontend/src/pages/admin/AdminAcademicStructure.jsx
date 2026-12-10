@@ -6,10 +6,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import '../../styles/academic.css';
 
 export default function AdminAcademicStructure() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const isCoordinator = user?.role === 'coordinator';
   const [course, setCourse] = useState(null);
   const [modules, setModules] = useState([]);
   const [error, setError] = useState('');
@@ -22,18 +25,18 @@ export default function AdminAcademicStructure() {
 
   async function loadStructure() {
     setError('');
-    const coursesData = await api.adminGetCourses();
+    const coursesData = isCoordinator ? await api.getCoordinatorCourses() : await api.adminGetCourses();
     const selected = coursesData.courses.find((item) => String(item.id) === id);
     if (!selected) throw new Error('Curso no encontrado.');
     setCourse(selected);
 
-    const moduleData = await api.adminGetModules(id);
+    const moduleData = await api.manageGetModules(id);
     const nested = await Promise.all(moduleData.modules.map(async (module) => {
-      const unitData = await api.adminGetUnits(module.id);
+      const unitData = await api.manageGetUnits(module.id);
       const units = await Promise.all(unitData.units.map(async (unit) => {
-        const contentData = await api.adminGetContents(unit.id);
+        const contentData = await api.manageGetContents(unit.id);
         const contents = await Promise.all(contentData.contents.map(async (content) => {
-          const resourceData = await api.adminGetResources(content.id);
+          const resourceData = await api.manageGetResources(content.id);
           return { ...content, resources: resourceData.resources };
         }));
         return { ...unit, contents };
@@ -45,7 +48,7 @@ export default function AdminAcademicStructure() {
 
   useEffect(() => {
     loadStructure().catch((err) => setError(err.message)).finally(() => setLoading(false));
-  }, [id]);
+  }, [id, isCoordinator]);
 
   async function runAction(action) {
     setWorking(true);
@@ -82,9 +85,9 @@ export default function AdminAcademicStructure() {
     setError('');
     try {
       if (current.type === 'module') {
-        await api.adminUpdateModule(current.item.id, { title, description: editValues.description.trim() });
+        await api.manageUpdateModule(current.item.id, { title, description: editValues.description.trim() });
       } else {
-        await api.adminUpdateUnit(current.item.id, { title, description: editValues.description.trim() });
+        await api.manageUpdateUnit(current.item.id, { title, description: editValues.description.trim() });
       }
       await loadStructure();
       setEditingItem(null);
@@ -119,13 +122,13 @@ export default function AdminAcademicStructure() {
     const values = { ...formValues };
     await runAction(async () => {
       if (current.type === 'module') {
-        await api.adminCreateModule(id, {
+        await api.manageCreateModule(id, {
           title,
           description: values.description.trim(),
           position: modules.length
         });
       } else if (current.type === 'unit') {
-        await api.adminCreateUnit(current.parent.id, {
+        await api.manageCreateUnit(current.parent.id, {
           title,
           description: values.description.trim(),
           position: current.parent.units.length
@@ -133,7 +136,7 @@ export default function AdminAcademicStructure() {
       } else if (current.type === 'content') {
         const body = values.body.trim();
         const blocks = body ? [{ type: 'text', content: body }] : [];
-        await api.adminCreateContent(current.parent.id, {
+        await api.manageCreateContent(current.parent.id, {
           title,
           summary: values.description.trim(),
           contentType: 'lesson',
@@ -146,7 +149,7 @@ export default function AdminAcademicStructure() {
         data.append('title', title);
         data.append('resourceType', 'link');
         data.append('externalUrl', values.externalUrl.trim());
-        await api.adminCreateResource(current.parent.id, data);
+        await api.manageCreateResource(current.parent.id, data);
       }
     });
     closeInlineForm();
@@ -165,7 +168,7 @@ export default function AdminAcademicStructure() {
     const body = window.prompt('Editar texto principal:', firstText);
     if (body === null) return;
     const blocks = body.trim() ? [{ type: 'text', content: body.trim() }] : [];
-    await runAction(() => api.adminUpdateContent(content.id, { title: title.trim(), blocks }));
+    await runAction(() => api.manageUpdateContent(content.id, { title: title.trim(), blocks }));
   }
 
   async function addLink(content) {
@@ -178,7 +181,7 @@ export default function AdminAcademicStructure() {
     data.append('title', file.name);
     data.append('resourceType', file.type === 'application/pdf' ? 'pdf' : 'image');
     data.append('file', file);
-    await runAction(() => api.adminCreateResource(content.id, data));
+    await runAction(() => api.manageCreateResource(content.id, data));
   }
 
   async function removeItem(label, action) {
@@ -193,11 +196,11 @@ export default function AdminAcademicStructure() {
   return (
     <section className="page-section">
       <div className="container academic-admin">
-        <span className="eyebrow">Panel admin · Estructura académica</span>
+        <span className="eyebrow">{isCoordinator ? "Panel coordinación" : "Panel admin"} · Estructura académica</span>
         <h1 className="section-title">{course?.title || 'Estructura del curso'}</h1>
         <p className="section-desc">Organiza el curso en módulos, unidades, contenidos y recursos. Esta estructura no crea bloqueos para los estudiantes.</p>
         <div className="academic-admin__toolbar">
-          <Link to="/admin" className="btn btn-outline">← Volver a cursos</Link>
+          <Link to={isCoordinator ? "/coordinacion" : "/admin"} className="btn btn-outline">← Volver a cursos</Link>
           <button type="button" className="btn btn-primary" onClick={() => openInlineForm('module', { id })} disabled={working}>+ Añadir módulo</button>
         </div>
         {editingItem && (
@@ -263,7 +266,7 @@ export default function AdminAcademicStructure() {
                   </div>
                   <div className="academic-node__actions">
                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editModule(module)} disabled={working}>Editar</button>
-                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el módulo', () => api.adminDeleteModule(module.id))} disabled={working}>Eliminar</button>
+                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el módulo', () => api.manageDeleteModule(module.id))} disabled={working}>Eliminar</button>
                     <button type="button" className="btn btn-primary btn-sm-like" onClick={() => openInlineForm('unit', module)} disabled={working}>+ Unidad</button>
                   </div>
                 </div>
@@ -296,7 +299,7 @@ export default function AdminAcademicStructure() {
                           </div>
                           <div className="academic-node__actions">
                             <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editUnit(unit)} disabled={working}>Editar</button>
-                            <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('la unidad', () => api.adminDeleteUnit(unit.id))} disabled={working}>Eliminar</button>
+                            <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('la unidad', () => api.manageDeleteUnit(unit.id))} disabled={working}>Eliminar</button>
                             <button type="button" className="btn btn-outline btn-sm-like" onClick={() => openInlineForm('content', unit)} disabled={working}>+ Contenido</button>
                           </div>
                         </div>
@@ -333,7 +336,7 @@ export default function AdminAcademicStructure() {
                                   </div>
                                   <div className="academic-node__actions">
                                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editContent(content)} disabled={working}>Editar</button>
-                                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el contenido', () => api.adminDeleteContent(content.id))} disabled={working}>Eliminar</button>
+                                    <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el contenido', () => api.manageDeleteContent(content.id))} disabled={working}>Eliminar</button>
                                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => addLink(content)} disabled={working}>+ Enlace</button>
                                     <label className="btn btn-outline btn-sm-like academic-file-button">
                                       + PDF/imagen
@@ -367,7 +370,7 @@ export default function AdminAcademicStructure() {
                                     {content.resources.map((resource) => (
                                       <li key={resource.id}>
                                         <span>{resource.resource_type.toUpperCase()} · {resource.title}</span>
-                                        <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el recurso', () => api.adminDeleteResource(resource.id))} disabled={working}>Eliminar</button>
+                                        <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el recurso', () => api.manageDeleteResource(resource.id))} disabled={working}>Eliminar</button>
                                       </li>
                                     ))}
                                   </ul>

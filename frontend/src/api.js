@@ -35,6 +35,7 @@ export const api = {
   updateStudentLibrary: (courseId, payload) => request('/student/library/' + courseId, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteStudentLibraryItem: (courseId) => request('/student/library/' + courseId, { method: 'DELETE' }),
   getCoordinatorOverview: () => request('/coordinator/overview'),
+  getCoordinatorCourses: () => request('/coordinator/courses'),
 
   getCourses: (category) => request('/courses' + (category && category !== 'Todas' ? '?category=' + encodeURIComponent(category) : '')),
   getCategories: () => request('/courses/categories'),
@@ -65,6 +66,23 @@ export const api = {
   adminGetResources: (contentId) => request('/academic/admin/contents/' + contentId + '/resources'),
   adminCreateResource: (contentId, formData) => request('/academic/admin/contents/' + contentId + '/resources', { method: 'POST', body: formData }),
   adminDeleteResource: (id) => request('/academic/admin/resources/' + id, { method: 'DELETE' }),
+
+  // Gestión de estructura académica (admin global / coordinador con alcance asignado).
+  manageGetModules: (courseId) => request('/academic/admin/courses/' + courseId + '/modules'),
+  manageCreateModule: (courseId, payload) => request('/academic/admin/courses/' + courseId + '/modules', { method: 'POST', body: JSON.stringify(payload) }),
+  manageUpdateModule: (id, payload) => request('/academic/admin/modules/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  manageDeleteModule: (id) => request('/academic/admin/modules/' + id, { method: 'DELETE' }),
+  manageGetUnits: (moduleId) => request('/academic/admin/modules/' + moduleId + '/units'),
+  manageCreateUnit: (moduleId, payload) => request('/academic/admin/modules/' + moduleId + '/units', { method: 'POST', body: JSON.stringify(payload) }),
+  manageUpdateUnit: (id, payload) => request('/academic/admin/units/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  manageDeleteUnit: (id) => request('/academic/admin/units/' + id, { method: 'DELETE' }),
+  manageGetContents: (unitId) => request('/academic/admin/units/' + unitId + '/contents'),
+  manageCreateContent: (unitId, payload) => request('/academic/admin/units/' + unitId + '/contents', { method: 'POST', body: JSON.stringify(payload) }),
+  manageUpdateContent: (id, payload) => request('/academic/admin/contents/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  manageDeleteContent: (id) => request('/academic/admin/contents/' + id, { method: 'DELETE' }),
+  manageGetResources: (contentId) => request('/academic/admin/contents/' + contentId + '/resources'),
+  manageCreateResource: (contentId, formData) => request('/academic/admin/contents/' + contentId + '/resources', { method: 'POST', body: formData }),
+  manageDeleteResource: (id) => request('/academic/admin/resources/' + id, { method: 'DELETE' }),
 
   adminGetCourses: () => request('/admin/courses'),
   adminCreateCourse: (payload) => request('/admin/courses', { method: 'POST', body: JSON.stringify(payload) }),

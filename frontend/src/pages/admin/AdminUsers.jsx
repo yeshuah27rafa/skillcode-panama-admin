@@ -223,6 +223,9 @@ export default function AdminUsers() {
                             <option value="coordinator">Coordinador académico</option>
                             <option value="admin">Administrador</option>
                           </select>
+                          {editForm.role === 'coordinator' && (
+                            <small>Puede consultar las inscripciones y el progreso de los estudiantes únicamente en los cursos que tenga asignados. No administra usuarios ni la configuración general.</small>
+                          )}
                         </div>
                       </div>
                       <div className="admin-row__actions">

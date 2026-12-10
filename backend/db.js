@@ -77,6 +77,54 @@ await pool.query(`
 
   ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
   ALTER TABLE materials ADD COLUMN IF NOT EXISTS file_object_path TEXT;
+
+  CREATE TABLE IF NOT EXISTS course_modules (
+    id SERIAL PRIMARY KEY,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS course_modules_course_idx ON course_modules(course_id, position, id);
+
+  CREATE TABLE IF NOT EXISTS course_units (
+    id SERIAL PRIMARY KEY,
+    module_id INTEGER NOT NULL REFERENCES course_modules(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS course_units_module_idx ON course_units(module_id, position, id);
+
+  CREATE TABLE IF NOT EXISTS course_contents (
+    id SERIAL PRIMARY KEY,
+    unit_id INTEGER NOT NULL REFERENCES course_units(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    content_type TEXT NOT NULL DEFAULT 'lesson',
+    blocks JSONB NOT NULL DEFAULT '[]'::jsonb,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS course_contents_unit_idx ON course_contents(unit_id, position, id);
+
+  CREATE TABLE IF NOT EXISTS content_resources (
+    id SERIAL PRIMARY KEY,
+    content_id INTEGER NOT NULL REFERENCES course_contents(id) ON DELETE CASCADE,
+    resource_type TEXT NOT NULL CHECK (resource_type IN ('link','pdf','image')),
+    title TEXT NOT NULL,
+    external_url TEXT,
+    file_path TEXT,
+    file_name TEXT,
+    file_object_path TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS content_resources_content_idx ON content_resources(content_id, id);
 `);
 
 const adminEmail = process.env.ADMIN_EMAIL;

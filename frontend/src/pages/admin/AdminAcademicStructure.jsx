@@ -17,6 +17,8 @@ export default function AdminAcademicStructure() {
   const [working, setWorking] = useState(false);
   const [inlineForm, setInlineForm] = useState(null);
   const [formValues, setFormValues] = useState({ title: '', description: '', body: '', externalUrl: '' });
+  const [editingItem, setEditingItem] = useState(null);
+  const [editValues, setEditValues] = useState({ title: '', description: '' });
 
   async function loadStructure() {
     setError('');
@@ -58,11 +60,33 @@ export default function AdminAcademicStructure() {
     }
   }
 
+  function openEditModal(type, item) {
+    setEditingItem({ type, item });
+    setEditValues({ title: item.title || '', description: item.description || '' });
+    setError('');
+  }
+
+  function closeEditModal() {
+    if (working) return;
+    setEditingItem(null);
+    setEditValues({ title: '', description: '' });
+  }
+
+  async function submitEdit(event) {
+    event.preventDefault();
+    const title = editValues.title.trim();
+    if (!title || !editingItem) return;
+
+    const current = editingItem;
+    await runAction(() => current.type === 'module'
+      ? api.adminUpdateModule(current.item.id, { title, description: editValues.description.trim() })
+      : api.adminUpdateUnit(current.item.id, { title, description: editValues.description.trim() }));
+    setEditingItem(null);
+    setEditValues({ title: '', description: '' });
+  }
+
   async function editModule(module) {
-    const title = window.prompt('Editar nombre del módulo:', module.title);
-    if (!title?.trim()) return;
-    const description = window.prompt('Editar descripción:', module.description || '') ?? module.description;
-    await runAction(() => api.adminUpdateModule(module.id, { title: title.trim(), description }));
+    openEditModal('module', module);
   }
 
   function openInlineForm(type, parent) {
@@ -118,10 +142,7 @@ export default function AdminAcademicStructure() {
   }
 
   async function editUnit(unit) {
-    const title = window.prompt('Editar nombre de la unidad:', unit.title);
-    if (!title?.trim()) return;
-    const description = window.prompt('Editar descripción:', unit.description || '') ?? unit.description;
-    await runAction(() => api.adminUpdateUnit(unit.id, { title: title.trim(), description }));
+    openEditModal('unit', unit);
   }
 
 
@@ -168,6 +189,33 @@ export default function AdminAcademicStructure() {
           <Link to="/admin" className="btn btn-outline">← Volver a cursos</Link>
           <button type="button" className="btn btn-primary" onClick={() => openInlineForm('module', { id })} disabled={working}>+ Añadir módulo</button>
         </div>
+        {editingItem && (
+          <div className="academic-edit-modal" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeEditModal();
+          }}>
+            <form className="academic-edit-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-edit-title" onSubmit={submitEdit}>
+              <div className="academic-edit-modal__header">
+                <div>
+                  <span className="academic-node__eyebrow">Estructura académica</span>
+                  <h2 id="academic-edit-title">Editar {editingItem.type === 'module' ? 'módulo' : 'unidad'}</h2>
+                </div>
+                <button type="button" className="academic-edit-modal__close" onClick={closeEditModal} disabled={working} aria-label="Cerrar">×</button>
+              </div>
+              <label>
+                Nombre
+                <input autoFocus value={editValues.title} onChange={(event) => setEditValues((v) => ({ ...v, title: event.target.value }))} placeholder={editingItem.type === 'module' ? 'Nombre del módulo' : 'Nombre de la unidad'} required maxLength={160} />
+              </label>
+              <label>
+                Descripción (opcional)
+                <textarea value={editValues.description} onChange={(event) => setEditValues((v) => ({ ...v, description: event.target.value }))} rows="3" placeholder="Añade una breve descripción" />
+              </label>
+              <div className="academic-edit-modal__actions">
+                <button type="button" className="btn btn-outline" onClick={closeEditModal} disabled={working}>Cancelar</button>
+                <button type="submit" className="btn btn-primary" disabled={working || !editValues.title.trim()}>{working ? 'Guardando...' : 'Guardar cambios'}</button>
+              </div>
+            </form>
+          </div>
+        )}
         {inlineForm?.type === 'module' && (
           <form className="academic-inline-form" onSubmit={submitInlineForm}>
             <h3>Nuevo módulo</h3>

@@ -48,5 +48,12 @@ export const api = {
 
   adminGetMaterials: (courseId) => request('/admin/materials/' + courseId),
   adminCreateMaterial: (formData) => request('/admin/materials', { method: 'POST', body: formData }),
-  adminDeleteMaterial: (id) => request('/admin/materials/' + id, { method: 'DELETE' })
+  adminDeleteMaterial: (id) => request('/admin/materials/' + id, { method: 'DELETE' }),
+
+  adminGetUsers: (search) => request('/admin/users' + (search ? '?search=' + encodeURIComponent(search) : '')),
+  adminUpdateUser: (id, payload) => request('/admin/users/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminChangeUserPassword: (id, password) => request('/admin/users/' + id + '/password', { method: 'PUT', body: JSON.stringify({ password }) }),
+  adminDeleteUser: (id) => request('/admin/users/' + id, { method: 'DELETE' }),
+
+  adminGetActivity: (section, offset) => request('/admin/activity?section=' + encodeURIComponent(section) + '&limit=30&offset=' + offset)
 };

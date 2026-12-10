@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import pool from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
+import { logActivity } from '../activity.js';
 
 const router = Router();
 
@@ -51,7 +52,7 @@ router.post('/', async (req, res) => {
     return;
   }
 
-  const course = await pool.query('SELECT id FROM courses WHERE id = $1', [courseId]);
+  const course = await pool.query('SELECT id, title FROM courses WHERE id = $1', [courseId]);
   if (course.rows.length === 0) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
@@ -70,6 +71,8 @@ router.post('/', async (req, res) => {
     'INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2) RETURNING id',
     [req.user.id, courseId]
   );
+
+  await logActivity(req.user, 'inscripciones', 'Inscripción a curso', req.user.email + ' se inscribió en "' + course.rows[0].title + '"');
 
   res.status(201).json({ enrollmentId: inserted.rows[0].id, message: 'Inscripción realizada con éxito.' });
 });

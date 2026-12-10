@@ -8,7 +8,7 @@ import pool from '../db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'skillcode-dev-secret-cambiar-en-produccion';
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
 
   if (header === undefined || header.startsWith('Bearer ') === false) {
@@ -18,12 +18,28 @@ export function requireAuth(req, res, next) {
 
   const token = header.slice(7);
 
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.user = payload;
-    next();
+    payload = jwt.verify(token, JWT_SECRET);
   } catch (err) {
     res.status(401).json({ error: 'Token inválido o expirado.' });
+    return;
+  }
+
+  try {
+    // Se confirma que la cuenta siga existiendo: si el admin la elimina,
+    // el token deja de servir de inmediato (antes duraba hasta 7 días).
+    const { rows } = await pool.query('SELECT id, name, email, role FROM users WHERE id = $1', [payload.id]);
+
+    if (rows.length === 0) {
+      res.status(401).json({ error: 'Tu cuenta ya no existe. Inicia sesión de nuevo.' });
+      return;
+    }
+
+    req.user = { ...payload, name: rows[0].name, email: rows[0].email, role: rows[0].role };
+    next();
+  } catch (err) {
+    next(err);
   }
 }
 

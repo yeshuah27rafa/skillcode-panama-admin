@@ -45,7 +45,7 @@ export default function Navbar() {
             {user === null ? (
               <>
                 <NavLink to="/ingresar" className="btn btn-outline" onClick={() => setIsOpen(false)}>Ingresar</NavLink>
-                <NavLink to="/registro" className="btn btn-primary" onClick={() => setIsOpen(false)}>Crear cuenta</NavLink>
+                <NavLink to="/registro" className="btn btn-soft-yellow" onClick={() => setIsOpen(false)}>Crear cuenta</NavLink>
               </>
             ) : (
               <>

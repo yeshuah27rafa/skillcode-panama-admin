@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
 import enrollmentRoutes from './routes/enrollments.js';
 import adminRoutes from './routes/admin.js';
+import { checkStorage } from './storage.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -38,4 +39,13 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log('SkillCode API escuchando en http://localhost:' + PORT);
+
+  // Diagnóstico de Supabase Storage al arrancar: deja el motivo en los logs del hosting
+  checkStorage()
+    .then((status) => {
+      console.log('Storage: ' + (status.ok ? 'OK' : 'PROBLEMA') + ' — ' + status.message);
+    })
+    .catch((err) => {
+      console.log('Storage: no se pudo verificar — ' + err.message);
+    });
 });

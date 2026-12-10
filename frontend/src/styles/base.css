@@ -88,6 +88,9 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 .btn-amber { background: var(--amber); color: var(--ink); }
 .btn-amber:hover { background: var(--amber-dark); transform: translateY(-2px); }
 
+.btn-soft-yellow { background: var(--yellow-soft); color: var(--ink); border-color: rgba(198, 132, 31, 0.45); }
+.btn-soft-yellow:hover { background: var(--yellow-soft-dark); transform: translateY(-2px); box-shadow: var(--shadow-card); }
+
 .btn-block { width: 100%; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
 

@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
+import AdminTabs from '../../components/AdminTabs.jsx';
 
 export default function AdminCourses() {
   const [courses, setCourses] = useState(null);
@@ -31,6 +32,7 @@ export default function AdminCourses() {
   return (
     <section className="page-section">
       <div className="container">
+        <AdminTabs />
         <div className="dash-header">
           <div>
             <span className="eyebrow">Panel admin</span>

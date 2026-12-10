@@ -21,6 +21,8 @@ import NotFound from './pages/NotFound.jsx';
 import AdminCourses from './pages/admin/AdminCourses.jsx';
 import AdminCourseForm from './pages/admin/AdminCourseForm.jsx';
 import AdminMaterials from './pages/admin/AdminMaterials.jsx';
+import AdminUsers from './pages/admin/AdminUsers.jsx';
+import AdminActivity from './pages/admin/AdminActivity.jsx';
 
 export default function App() {
   return (
@@ -38,6 +40,8 @@ export default function App() {
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 
           <Route path="/admin" element={<AdminRoute><AdminCourses /></AdminRoute>} />
+          <Route path="/admin/usuarios" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+          <Route path="/admin/actividad" element={<AdminRoute><AdminActivity /></AdminRoute>} />
           <Route path="/admin/cursos/nuevo" element={<AdminRoute><AdminCourseForm /></AdminRoute>} />
           <Route path="/admin/cursos/:id/editar" element={<AdminRoute><AdminCourseForm /></AdminRoute>} />
           <Route path="/admin/cursos/:id/materiales" element={<AdminRoute><AdminMaterials /></AdminRoute>} />

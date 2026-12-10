@@ -72,6 +72,11 @@ registres con el correo de `ADMIN_EMAIL` se vuelve administradora automáticamen
 | PATCH | `/api/enrollments/:id/progress` | Actualizar progreso | Sí |
 | GET/POST/PUT/DELETE | `/api/admin/courses` | CRUD de cursos | Admin |
 | GET/POST/DELETE | `/api/admin/materials` | CRUD de materiales (texto/archivo/enlace) | Admin |
+| GET | `/api/admin/storage-status` | Diagnóstico de la conexión con Supabase Storage | Admin |
+| GET | `/api/admin/users` | Lista de cuentas (`?search=`) | Admin |
+| PUT/DELETE | `/api/admin/users/:id` | Editar datos y rol / eliminar cuenta | Admin |
+| PUT | `/api/admin/users/:id/password` | Cambiar la contraseña de una cuenta | Admin |
+| GET | `/api/admin/activity` | Registro de cambios (`?section=&limit=&offset=`) | Admin |
 
 ## 3. Frontend
 

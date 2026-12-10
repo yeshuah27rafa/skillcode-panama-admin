@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -50,7 +51,7 @@ export default function Login() {
           </div>
           <div className="field">
             <label htmlFor="password">Contraseña</label>
-            <input id="password" name="password" type="password" required value={form.password} onChange={handleChange} placeholder="••••••••" />
+            <PasswordInput id="password" name="password" required autoComplete="current-password" value={form.password} onChange={handleChange} placeholder="••••••••" />
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>

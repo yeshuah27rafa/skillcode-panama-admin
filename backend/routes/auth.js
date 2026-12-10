@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../db.js';
 import { requireAuth, JWT_SECRET } from '../middleware/auth.js';
+import { logActivity } from '../activity.js';
 
 const router = Router();
 
@@ -53,6 +54,8 @@ router.post('/register', async (req, res) => {
   const user = inserted.rows[0];
   const token = signToken(user);
 
+  await logActivity(user, 'sesiones', 'Cuenta creada', user.name + ' (' + user.email + ') se registró como ' + user.role);
+
   res.status(201).json({ token: token, user: publicUser(user) });
 });
 
@@ -79,6 +82,9 @@ router.post('/login', async (req, res) => {
   }
 
   const token = signToken(user);
+
+  await logActivity(user, 'sesiones', 'Inicio de sesión', user.email + ' (' + user.role + ')');
+
   res.json({ token: token, user: publicUser(user) });
 });
 

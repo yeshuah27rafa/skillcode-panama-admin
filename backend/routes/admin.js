@@ -1,6 +1,7 @@
 // ============================================================
-// routes/admin.js — panel de administración: cursos y materiales.
-// Todas las rutas requieren sesión + rol admin.
+// routes/admin.js — panel de administración: cursos, materiales,
+// usuarios y registro de actividad. Todas las rutas requieren
+// sesión + rol admin.
 // Los archivos (PDF/imagen) se suben a Supabase Storage, nunca
 // al disco del servidor.
 // ============================================================
@@ -8,9 +9,11 @@
 import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { uploadMaterialFile, deleteMaterialFile, isStorageConfigured } from '../storage.js';
+import { uploadMaterialFile, deleteMaterialFile, isStorageConfigured, checkStorage } from '../storage.js';
+import { logActivity, ACTIVITY_SECTIONS } from '../activity.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -34,6 +37,19 @@ const upload = multer({
     cb(null, true);
   }
 });
+
+// Envuelve a multer para devolver errores claros (formato no permitido,
+// archivo demasiado grande) en lugar de un 500 genérico
+function handleUpload(req, res, next) {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      const message = err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera el máximo de 15 MB.' : err.message;
+      res.status(400).json({ error: message });
+      return;
+    }
+    next();
+  });
+}
 
 /* ------------------------------------------------------------
    CURSOS
@@ -74,6 +90,8 @@ router.post('/courses', async (req, res) => {
     [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal']
   );
 
+  await logActivity(req.user, 'cursos', 'Curso creado', '"' + title + '" (' + category + ', ' + level + ')');
+
   res.status(201).json({ course: inserted.rows[0] });
 });
 
@@ -107,11 +125,13 @@ router.put('/courses/:id', async (req, res) => {
     ]
   );
 
+  await logActivity(req.user, 'cursos', 'Curso editado', '"' + updated.rows[0].title + '"');
+
   res.json({ course: updated.rows[0] });
 });
 
 router.delete('/courses/:id', async (req, res) => {
-  const existing = await pool.query('SELECT id FROM courses WHERE id = $1', [req.params.id]);
+  const existing = await pool.query('SELECT id, title FROM courses WHERE id = $1', [req.params.id]);
   if (existing.rows.length === 0) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
@@ -128,6 +148,8 @@ router.delete('/courses/:id', async (req, res) => {
     deleteMaterialFile(material.file_object_path).catch(() => {});
   }
 
+  await logActivity(req.user, 'cursos', 'Curso eliminado', '"' + existing.rows[0].title + '" y sus materiales');
+
   res.json({ message: 'Curso eliminado.' });
 });
 
@@ -143,7 +165,7 @@ router.get('/materials/:courseId', async (req, res) => {
   res.json({ materials: result.rows });
 });
 
-router.post('/materials', upload.single('file'), async (req, res) => {
+router.post('/materials', handleUpload, async (req, res) => {
   const { courseId, type, title, body, url } = req.body;
 
   if (!courseId || !type || !title) {
@@ -200,6 +222,10 @@ router.post('/materials', upload.single('file'), async (req, res) => {
     [courseId, type, title, body || null, filePath, fileName, fileObjectPath, url || null, nextPosition]
   );
 
+  const courseRow = await pool.query('SELECT title FROM courses WHERE id = $1', [courseId]);
+  const courseTitle = courseRow.rows.length > 0 ? courseRow.rows[0].title : 'curso #' + courseId;
+  await logActivity(req.user, 'materiales', 'Material agregado', '"' + title + '" (' + type + ') en "' + courseTitle + '"');
+
   res.status(201).json({ material: inserted.rows[0] });
 });
 
@@ -218,7 +244,237 @@ router.delete('/materials/:id', async (req, res) => {
     deleteMaterialFile(material.file_object_path).catch(() => {});
   }
 
+  const courseRow = await pool.query('SELECT title FROM courses WHERE id = $1', [material.course_id]);
+  const courseTitle = courseRow.rows.length > 0 ? courseRow.rows[0].title : 'curso #' + material.course_id;
+  await logActivity(req.user, 'materiales', 'Material eliminado', '"' + material.title + '" (' + material.type + ') de "' + courseTitle + '"');
+
   res.json({ message: 'Material eliminado.' });
+});
+
+// Estado del almacenamiento de archivos (para diagnosticar fallos de subida)
+router.get('/storage-status', async (req, res) => {
+  const status = await checkStorage();
+  res.json(status);
+});
+
+/* ------------------------------------------------------------
+   USUARIOS
+   Listar, editar datos/rol, cambiar contraseña y eliminar cuentas.
+   Nunca se devuelve password_hash.
+------------------------------------------------------------ */
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// La cuenta de ADMIN_EMAIL es la principal: no se puede quitar ni borrar
+function isMainAdmin(email) {
+  const mainEmail = process.env.ADMIN_EMAIL;
+  if (mainEmail === undefined) {
+    return false;
+  }
+  return email.toLowerCase().trim() === mainEmail.toLowerCase().trim();
+}
+
+async function countAdmins() {
+  const result = await pool.query("SELECT COUNT(*)::int AS total FROM users WHERE role = 'admin'");
+  return result.rows[0].total;
+}
+
+router.get('/users', async (req, res) => {
+  const search = String(req.query.search || '').trim();
+  const params = [];
+  let whereClause = '';
+
+  if (search.length > 0) {
+    params.push('%' + search + '%');
+    whereClause = 'WHERE u.name ILIKE $1 OR u.email ILIKE $1';
+  }
+
+  const result = await pool.query(
+    `SELECT u.id, u.name, u.email, u.goal, u.role, u.created_at,
+            COUNT(e.id)::int AS enrollments_count
+     FROM users u
+     LEFT JOIN enrollments e ON e.user_id = u.id
+     ${whereClause}
+     GROUP BY u.id
+     ORDER BY u.created_at DESC, u.id DESC`,
+    params
+  );
+
+  res.json({ users: result.rows });
+});
+
+router.put('/users/:id', async (req, res) => {
+  const targetResult = await pool.query('SELECT * FROM users WHERE id = $1', [req.params.id]);
+  const target = targetResult.rows[0];
+
+  if (target === undefined) {
+    res.status(404).json({ error: 'Usuario no encontrado.' });
+    return;
+  }
+
+  const name = req.body.name !== undefined ? String(req.body.name).trim() : target.name;
+  const email = req.body.email !== undefined ? String(req.body.email).toLowerCase().trim() : target.email;
+  const goal = req.body.goal !== undefined ? String(req.body.goal).trim() : (target.goal || '');
+  const role = req.body.role !== undefined ? req.body.role : target.role;
+
+  if (name.length === 0) {
+    res.status(400).json({ error: 'El nombre no puede estar vacío.' });
+    return;
+  }
+
+  if (EMAIL_PATTERN.test(email) === false) {
+    res.status(400).json({ error: 'El correo no tiene un formato válido.' });
+    return;
+  }
+
+  if (['student', 'admin'].includes(role) === false) {
+    res.status(400).json({ error: 'Rol inválido.' });
+    return;
+  }
+
+  if (email !== target.email) {
+    const taken = await pool.query('SELECT id FROM users WHERE email = $1 AND id != $2', [email, target.id]);
+    if (taken.rows.length > 0) {
+      res.status(409).json({ error: 'Ya existe otra cuenta con ese correo.' });
+      return;
+    }
+  }
+
+  if (role !== target.role && target.role === 'admin') {
+    if (target.id === req.user.id) {
+      res.status(400).json({ error: 'No puedes quitarte a ti mismo el rol de administrador.' });
+      return;
+    }
+    if (isMainAdmin(target.email)) {
+      res.status(400).json({ error: 'La cuenta principal (ADMIN_EMAIL) siempre es administradora.' });
+      return;
+    }
+    if (await countAdmins() <= 1) {
+      res.status(400).json({ error: 'Debe quedar al menos un administrador.' });
+      return;
+    }
+  }
+
+  // Se arma la lista de cambios para dejarla en el registro de actividad
+  const changes = [];
+  if (name !== target.name) changes.push('nombre: ' + target.name + ' → ' + name);
+  if (email !== target.email) changes.push('correo: ' + target.email + ' → ' + email);
+  if (goal !== (target.goal || '')) changes.push('objetivo actualizado');
+  if (role !== target.role) changes.push('rol: ' + target.role + ' → ' + role);
+
+  const updated = await pool.query(
+    `UPDATE users SET name = $1, email = $2, goal = $3, role = $4
+     WHERE id = $5
+     RETURNING id, name, email, goal, role, created_at`,
+    [name, email, goal.length > 0 ? goal : null, role, target.id]
+  );
+
+  if (changes.length > 0) {
+    await logActivity(req.user, 'usuarios', 'Usuario editado', target.email + ' — ' + changes.join('; '));
+  }
+
+  res.json({ user: updated.rows[0] });
+});
+
+router.put('/users/:id/password', async (req, res) => {
+  const password = req.body.password;
+
+  if (typeof password !== 'string' || password.length < 6) {
+    res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+    return;
+  }
+
+  const targetResult = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [req.params.id]);
+  const target = targetResult.rows[0];
+
+  if (target === undefined) {
+    res.status(404).json({ error: 'Usuario no encontrado.' });
+    return;
+  }
+
+  const passwordHash = bcrypt.hashSync(password, 10);
+  await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, target.id]);
+
+  // La contraseña nunca se guarda en el registro, solo el hecho de que cambió
+  await logActivity(req.user, 'usuarios', 'Contraseña cambiada', 'Cuenta ' + target.email);
+
+  res.json({ message: 'Contraseña actualizada.' });
+});
+
+router.delete('/users/:id', async (req, res) => {
+  const targetResult = await pool.query('SELECT id, name, email, role FROM users WHERE id = $1', [req.params.id]);
+  const target = targetResult.rows[0];
+
+  if (target === undefined) {
+    res.status(404).json({ error: 'Usuario no encontrado.' });
+    return;
+  }
+
+  if (target.id === req.user.id) {
+    res.status(400).json({ error: 'No puedes eliminar tu propia cuenta desde el panel.' });
+    return;
+  }
+
+  if (isMainAdmin(target.email)) {
+    res.status(400).json({ error: 'La cuenta principal (ADMIN_EMAIL) no se puede eliminar.' });
+    return;
+  }
+
+  if (target.role === 'admin' && await countAdmins() <= 1) {
+    res.status(400).json({ error: 'Debe quedar al menos un administrador.' });
+    return;
+  }
+
+  // Las inscripciones se borran solas (ON DELETE CASCADE)
+  await pool.query('DELETE FROM users WHERE id = $1', [target.id]);
+
+  await logActivity(req.user, 'usuarios', 'Usuario eliminado', target.name + ' (' + target.email + ')');
+
+  res.json({ message: 'Usuario eliminado.' });
+});
+
+/* ------------------------------------------------------------
+   REGISTRO DE ACTIVIDAD
+   Filtrable por sección y paginado con limit/offset.
+------------------------------------------------------------ */
+
+router.get('/activity', async (req, res) => {
+  const section = String(req.query.section || 'todas');
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 100);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+
+  const params = [];
+  let whereClause = '';
+
+  if (section !== 'todas') {
+    if (ACTIVITY_SECTIONS.includes(section) === false) {
+      res.status(400).json({ error: 'Sección inválida.' });
+      return;
+    }
+    params.push(section);
+    whereClause = 'WHERE section = $1';
+  }
+
+  const entries = await pool.query(
+    `SELECT id, section, action, detail, actor_name, actor_email, created_at
+     FROM activity_log
+     ${whereClause}
+     ORDER BY created_at DESC, id DESC
+     LIMIT ${limit} OFFSET ${offset}`,
+    params
+  );
+
+  // Conteo por sección: alimenta los contadores de los filtros
+  const countsResult = await pool.query('SELECT section, COUNT(*)::int AS total FROM activity_log GROUP BY section');
+  const counts = {};
+  let grandTotal = 0;
+  for (const row of countsResult.rows) {
+    counts[row.section] = row.total;
+    grandTotal = grandTotal + row.total;
+  }
+  counts.todas = grandTotal;
+
+  res.json({ entries: entries.rows, counts: counts, sections: ACTIVITY_SECTIONS });
 });
 
 export default router;

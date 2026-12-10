@@ -49,6 +49,14 @@
 
 .navbar__auth { display: flex; align-items: center; gap: var(--sp-2); }
 
+/* Botones del navbar. La regla ".navbar__links a" (más específica que .btn)
+   les quitaba el padding inferior —por eso se veían bajos— y les pisaba el
+   color: el texto gris sobre el fondo verde no se leía. Aquí se corrige. */
+.navbar__auth .btn { padding: 0.8rem var(--sp-3); line-height: 1.2; }
+.navbar__auth a.btn-outline:hover { color: var(--paper); }
+.navbar__auth a.btn-soft-yellow,
+.navbar__auth a.btn-soft-yellow:hover { color: var(--ink); }
+
 .navbar__user {
   display: flex;
   align-items: center;

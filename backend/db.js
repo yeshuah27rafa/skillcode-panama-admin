@@ -62,6 +62,19 @@ await pool.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 
+  CREATE TABLE IF NOT EXISTS activity_log (
+    id SERIAL PRIMARY KEY,
+    section TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT,
+    actor_id INTEGER,
+    actor_name TEXT,
+    actor_email TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS activity_log_section_idx ON activity_log (section, created_at DESC);
+
   ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
   ALTER TABLE materials ADD COLUMN IF NOT EXISTS file_object_path TEXT;
 `);

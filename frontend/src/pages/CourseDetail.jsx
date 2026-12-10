@@ -118,7 +118,7 @@ export default function CourseDetail() {
                                         {content.resources.map((resource) => (
                                           <li key={resource.id}>
                                             <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            <a href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            <a href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
                                           </li>
                                         ))}
                                       </ul>

@@ -212,6 +212,7 @@ export default function AdminAcademicStructure() {
                 </div>
                 <button type="button" className="academic-edit-modal__close" onClick={closeEditModal} disabled={working} aria-label="Cerrar">×</button>
               </div>
+              {error && <p className="form-error" role="alert">{error}</p>}
               <label>
                 Nombre
                 <input autoFocus value={editValues.title} onChange={(event) => setEditValues((v) => ({ ...v, title: event.target.value }))} placeholder={editingItem.type === 'module' ? 'Nombre del módulo' : 'Nombre de la unidad'} required maxLength={160} />

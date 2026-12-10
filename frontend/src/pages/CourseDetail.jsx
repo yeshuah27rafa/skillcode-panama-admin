@@ -18,6 +18,9 @@ export default function CourseDetail() {
   const [modules, setModules] = useState([]);
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isEnrolling, setIsEnrolling] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSavingLibrary, setIsSavingLibrary] = useState(false);
 
   useEffect(() => {
     setCourse(null);
@@ -25,6 +28,36 @@ export default function CourseDetail() {
     api.getCourseMaterials(slug).then((data) => setMaterials(data.materials)).catch(() => setMaterials([]));
     api.getCourseStructure(slug).then((data) => setModules(data.modules || [])).catch(() => setModules([]));
   }, [slug]);
+
+  useEffect(() => {
+    setIsFavorite(false);
+    setIsSaved(false);
+    if (user === null || !course || course === false) return;
+    api.getStudentLibrary().then((data) => {
+      const item = data.items.find((entry) => entry.course_id === course.id);
+      setIsFavorite(Boolean(item?.is_favorite));
+      setIsSaved(Boolean(item?.is_saved));
+    }).catch(() => {});
+  }, [user, course]);
+
+  async function updateLibrary(patch) {
+    if (user === null) {
+      navigate('/ingresar', { state: { from: '/cursos/' + slug } });
+      return;
+    }
+    setIsSavingLibrary(true);
+    setStatus({ type: null, message: '' });
+    try {
+      const data = await api.updateStudentLibrary(course.id, patch);
+      setIsFavorite(data.item.is_favorite);
+      setIsSaved(data.item.is_saved);
+      setStatus({ type: 'success', message: 'Tu espacio personal se actualizó correctamente.' });
+    } catch (err) {
+      setStatus({ type: 'error', message: err.message });
+    } finally {
+      setIsSavingLibrary(false);
+    }
+  }
 
   async function handleEnroll() {
     if (user === null) {
@@ -185,6 +218,10 @@ export default function CourseDetail() {
               <span className="enroll-card__value">{course.category}</span>
             </div>
 
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginTop: 'var(--sp-3)' }}>
+              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isFavorite: !isFavorite })}>{isFavorite ? '★ En favoritos' : '☆ Añadir favorito'}</button>
+              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isSaved: !isSaved })}>{isSaved ? '✓ Guardado' : 'Guardar curso'}</button>
+            </div>
             {status.type === 'success' && <p className="form-success" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}
             {status.type === 'error' && <p className="form-error" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}
 

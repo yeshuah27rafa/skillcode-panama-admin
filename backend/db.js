@@ -125,6 +125,17 @@ await pool.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS content_resources_content_idx ON content_resources(content_id, id);
+
+  // Conserva el temario anterior convirtiendo cada elemento en un módulo
+  // solo para cursos que todavía no tienen estructura académica.
+  INSERT INTO course_modules (course_id, title, position)
+  SELECT c.id, topic.value, (topic.ordinality - 1)::integer
+  FROM courses c
+  CROSS JOIN LATERAL jsonb_array_elements_text(
+    CASE WHEN jsonb_typeof(c.syllabus) = 'array' THEN c.syllabus ELSE '[]'::jsonb END
+  ) WITH ORDINALITY AS topic(value, ordinality)
+  WHERE NOT EXISTS (SELECT 1 FROM course_modules m WHERE m.course_id = c.id);
+
 `);
 
 const adminEmail = process.env.ADMIN_EMAIL;

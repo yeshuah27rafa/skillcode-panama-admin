@@ -23,6 +23,7 @@ import AdminCourseForm from './pages/admin/AdminCourseForm.jsx';
 import AdminMaterials from './pages/admin/AdminMaterials.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
 import AdminActivity from './pages/admin/AdminActivity.jsx';
+import AdminAcademicStructure from './pages/admin/AdminAcademicStructure.jsx';
 
 export default function App() {
   return (

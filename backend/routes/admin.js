@@ -339,7 +339,7 @@ router.put('/users/:id', async (req, res) => {
     return;
   }
 
-  if (['student', 'admin'].includes(role) === false) {
+  if (['student', 'coordinator', 'admin'].includes(role) === false) {
     res.status(400).json({ error: 'Rol inválido.' });
     return;
   }

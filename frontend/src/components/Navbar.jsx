@@ -37,6 +37,10 @@ export default function Navbar() {
             <NavLink to="/dashboard" className={linkClass} onClick={() => setIsOpen(false)}>Mis cursos</NavLink>
           )}
 
+          {user !== null && ['admin', 'coordinator'].includes(user.role) && (
+            <NavLink to="/coordinacion" className={linkClass} onClick={() => setIsOpen(false)}>Coordinación</NavLink>
+          )}
+
           {user !== null && user.role === 'admin' && (
             <NavLink to="/admin" className={linkClass} onClick={() => setIsOpen(false)}>Panel admin</NavLink>
           )}

@@ -15,6 +15,8 @@ export default function AdminAcademicStructure() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [inlineForm, setInlineForm] = useState(null);
+  const [formValues, setFormValues] = useState({ title: '', description: '', body: '' });
 
   async function loadStructure() {
     setError('');
@@ -70,11 +72,43 @@ export default function AdminAcademicStructure() {
     await runAction(() => api.adminUpdateModule(module.id, { title: title.trim(), description }));
   }
 
-  async function addUnit(module) {
-    const title = window.prompt('Nombre de la nueva unidad:');
-    if (!title?.trim()) return;
-    const description = window.prompt('Descripción breve de la unidad (opcional):') || '';
-    await runAction(() => api.adminCreateUnit(module.id, { title: title.trim(), description, position: module.units.length }));
+  function openInlineForm(type, parent) {
+    setInlineForm({ type, parent });
+    setFormValues({ title: '', description: '', body: '' });
+  }
+
+  function closeInlineForm() {
+    setInlineForm(null);
+    setFormValues({ title: '', description: '', body: '' });
+  }
+
+  async function submitInlineForm(event) {
+    event.preventDefault();
+    const title = formValues.title.trim();
+    if (!title || !inlineForm) return;
+
+    const current = inlineForm;
+    const values = { ...formValues };
+    await runAction(async () => {
+      if (current.type === 'unit') {
+        await api.adminCreateUnit(current.parent.id, {
+          title,
+          description: values.description.trim(),
+          position: current.parent.units.length
+        });
+      } else if (current.type === 'content') {
+        const body = values.body.trim();
+        const blocks = body ? [{ type: 'text', content: body }] : [];
+        await api.adminCreateContent(current.parent.id, {
+          title,
+          summary: values.description.trim(),
+          contentType: 'lesson',
+          blocks,
+          position: current.parent.contents.length
+        });
+      }
+    });
+    closeInlineForm();
   }
 
   async function editUnit(unit) {
@@ -84,15 +118,7 @@ export default function AdminAcademicStructure() {
     await runAction(() => api.adminUpdateUnit(unit.id, { title: title.trim(), description }));
   }
 
-  async function addContent(unit) {
-    const title = window.prompt('Título del contenido o lección:');
-    if (!title?.trim()) return;
-    const body = window.prompt('Texto inicial del contenido (puedes dejarlo vacío):') || '';
-    const blocks = body.trim() ? [{ type: 'text', content: body.trim() }] : [];
-    await runAction(() => api.adminCreateContent(unit.id, {
-      title: title.trim(), summary: '', contentType: 'lesson', blocks, position: unit.contents.length
-    }));
-  }
+
 
   async function editContent(content) {
     const title = window.prompt('Editar título del contenido:', content.title);
@@ -163,9 +189,26 @@ export default function AdminAcademicStructure() {
                   <div className="academic-node__actions">
                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editModule(module)} disabled={working}>Editar</button>
                     <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el módulo', () => api.adminDeleteModule(module.id))} disabled={working}>Eliminar</button>
-                    <button type="button" className="btn btn-primary btn-sm-like" onClick={() => addUnit(module)} disabled={working}>+ Unidad</button>
+                    <button type="button" className="btn btn-primary btn-sm-like" onClick={() => openInlineForm('unit', module)} disabled={working}>+ Unidad</button>
                   </div>
                 </div>
+                {inlineForm?.type === 'unit' && inlineForm.parent.id === module.id && (
+                  <form className="academic-inline-form" onSubmit={submitInlineForm}>
+                    <h3>Nueva unidad</h3>
+                    <label>
+                      Nombre de la unidad
+                      <input autoFocus value={formValues.title} onChange={(event) => setFormValues((v) => ({ ...v, title: event.target.value }))} placeholder="Ej. Fundamentos" required />
+                    </label>
+                    <label>
+                      Descripción (opcional)
+                      <textarea value={formValues.description} onChange={(event) => setFormValues((v) => ({ ...v, description: event.target.value }))} rows="2" placeholder="Describe brevemente esta unidad" />
+                    </label>
+                    <div className="academic-node__actions">
+                      <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
+                      <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.title.trim()}>{working ? 'Guardando...' : 'Crear unidad'}</button>
+                    </div>
+                  </form>
+                )}
                 {module.units.length === 0 ? <p className="academic-node__empty">Aún no hay unidades en este módulo.</p> : (
                   <div className="academic-units">
                     {module.units.map((unit, unitIndex) => (
@@ -179,9 +222,30 @@ export default function AdminAcademicStructure() {
                           <div className="academic-node__actions">
                             <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editUnit(unit)} disabled={working}>Editar</button>
                             <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('la unidad', () => api.adminDeleteUnit(unit.id))} disabled={working}>Eliminar</button>
-                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => addContent(unit)} disabled={working}>+ Contenido</button>
+                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => openInlineForm('content', unit)} disabled={working}>+ Contenido</button>
                           </div>
                         </div>
+                        {inlineForm?.type === 'content' && inlineForm.parent.id === unit.id && (
+                          <form className="academic-inline-form" onSubmit={submitInlineForm}>
+                            <h4>Nuevo contenido</h4>
+                            <label>
+                              Nombre del contenido
+                              <input autoFocus value={formValues.title} onChange={(event) => setFormValues((v) => ({ ...v, title: event.target.value }))} placeholder="Ej. Introducción al tema" required />
+                            </label>
+                            <label>
+                              Descripción (opcional)
+                              <textarea value={formValues.description} onChange={(event) => setFormValues((v) => ({ ...v, description: event.target.value }))} rows="2" placeholder="Resumen breve del contenido" />
+                            </label>
+                            <label>
+                              Texto inicial (opcional)
+                              <textarea value={formValues.body} onChange={(event) => setFormValues((v) => ({ ...v, body: event.target.value }))} rows="4" placeholder="Puedes desarrollar el contenido ahora o agregarlo después" />
+                            </label>
+                            <div className="academic-node__actions">
+                              <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
+                              <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.title.trim()}>{working ? 'Guardando...' : 'Crear contenido'}</button>
+                            </div>
+                          </form>
+                        )}
                         {unit.contents.length === 0 ? <p className="academic-node__empty">Aún no hay contenidos en esta unidad.</p> : (
                           <div className="academic-contents">
                             {unit.contents.map((content, contentIndex) => (

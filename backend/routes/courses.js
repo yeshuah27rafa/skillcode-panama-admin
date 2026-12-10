@@ -3,53 +3,53 @@
 // ============================================================
 
 import { Router } from 'express';
-import pool from '../db.js';
+import db from '../db.js';
 
 const router = Router();
 
-router.get('/', async (req, res) => {
+function parseCourse(row) {
+  return { ...row, syllabus: JSON.parse(row.syllabus) };
+}
+
+router.get('/', (req, res) => {
   const { category } = req.query;
 
-  let result;
+  let rows;
   if (category !== undefined && category !== 'Todas') {
-    result = await pool.query('SELECT * FROM courses WHERE category = $1 ORDER BY id', [category]);
+    rows = db.prepare('SELECT * FROM courses WHERE category = ? ORDER BY id').all(category);
   } else {
-    result = await pool.query('SELECT * FROM courses ORDER BY id');
+    rows = db.prepare('SELECT * FROM courses ORDER BY id').all();
   }
 
-  res.json({ courses: result.rows });
+  res.json({ courses: rows.map(parseCourse) });
 });
 
-router.get('/categories', async (req, res) => {
-  const result = await pool.query('SELECT DISTINCT category FROM courses ORDER BY category');
-  res.json({ categories: result.rows.map((row) => row.category) });
+router.get('/categories', (req, res) => {
+  const rows = db.prepare('SELECT DISTINCT category FROM courses ORDER BY category').all();
+  res.json({ categories: rows.map((row) => row.category) });
 });
 
-router.get('/:slug', async (req, res) => {
-  const result = await pool.query('SELECT * FROM courses WHERE slug = $1', [req.params.slug]);
+router.get('/:slug', (req, res) => {
+  const row = db.prepare('SELECT * FROM courses WHERE slug = ?').get(req.params.slug);
 
-  if (result.rows.length === 0) {
+  if (row === undefined) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
   }
 
-  res.json({ course: result.rows[0] });
+  res.json({ course: parseCourse(row) });
 });
 
-router.get('/:slug/materials', async (req, res) => {
-  const courseResult = await pool.query('SELECT id FROM courses WHERE slug = $1', [req.params.slug]);
+router.get('/:slug/materials', (req, res) => {
+  const course = db.prepare('SELECT id FROM courses WHERE slug = ?').get(req.params.slug);
 
-  if (courseResult.rows.length === 0) {
+  if (course === undefined) {
     res.status(404).json({ error: 'Curso no encontrado.' });
     return;
   }
 
-  const materials = await pool.query(
-    'SELECT * FROM materials WHERE course_id = $1 ORDER BY position, id',
-    [courseResult.rows[0].id]
-  );
-
-  res.json({ materials: materials.rows });
+  const materials = db.prepare('SELECT * FROM materials WHERE course_id = ? ORDER BY position, id').all(course.id);
+  res.json({ materials: materials });
 });
 
 export default router;

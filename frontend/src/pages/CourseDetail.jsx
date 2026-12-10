@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, FILE_BASE_URL } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function CourseDetail() {
@@ -99,7 +99,7 @@ export default function CourseDetail() {
                         <h4>{material.title}</h4>
                         {material.type === 'text' && <p>{material.body}</p>}
                         {material.type === 'file' && (
-                          <a href={material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
+                          <a href={FILE_BASE_URL + material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
                         )}
                         {material.type === 'link' && (
                           <a href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>

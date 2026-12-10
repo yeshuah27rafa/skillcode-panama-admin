@@ -147,19 +147,20 @@ export const courses = [
 
 // Inserta el catálogo si aún no existe (INSERT OR IGNORE por slug).
 // Devuelve la cantidad de cursos verificados/insertados.
-export async function insertCourses(pool) {
-  for (const course of courses) {
-    await pool.query(
-      `INSERT INTO courses
-        (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (slug) DO NOTHING`,
-      [
-        course.slug, course.title, course.category, course.level,
-        course.summary, course.description, course.duration_hours,
-        course.syllabus, course.accent
-      ]
-    );
-  }
+export function insertCourses(db) {
+  const insertCourse = db.prepare(`
+    INSERT OR IGNORE INTO courses
+      (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
+    VALUES
+      (@slug, @title, @category, @level, @summary, @description, @duration_hours, @syllabus, @accent)
+  `);
+
+  const insertMany = db.transaction((rows) => {
+    for (const row of rows) {
+      insertCourse.run(row);
+    }
+  });
+
+  insertMany(courses);
   return courses.length;
 }

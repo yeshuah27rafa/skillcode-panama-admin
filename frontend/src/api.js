@@ -3,6 +3,7 @@
 // ============================================================
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+export const FILE_BASE_URL = API_URL.replace(/\/api\/?$/, '');
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('skillcode_token');

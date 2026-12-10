@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { api } from '../../api.js';
+import { api, FILE_BASE_URL } from '../../api.js';
 
 const TYPE_LABELS = { text: 'Texto', file: 'Archivo', link: 'Enlace' };
 
@@ -146,7 +146,7 @@ export default function AdminMaterials() {
                       <span className="tag">{TYPE_LABELS[material.type]}</span>
                       <h3 className="admin-row__title">{material.title}</h3>
                       {material.type === 'file' && (
-                        <a href={material.file_path} target="_blank" rel="noopener noreferrer" className="admin-row__meta">
+                        <a href={FILE_BASE_URL + material.file_path} target="_blank" rel="noopener noreferrer" className="admin-row__meta">
                           {material.file_name}
                         </a>
                       )}

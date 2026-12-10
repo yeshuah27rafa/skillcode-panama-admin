@@ -5,7 +5,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import pool from '../db.js';
+import db from '../db.js';
 import { requireAuth, JWT_SECRET } from '../middleware/auth.js';
 
 const router = Router();
@@ -18,7 +18,7 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, goal: user.goal, role: user.role };
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', (req, res) => {
   const { name, email, password, goal } = req.body;
 
   if (name === undefined || email === undefined || password === undefined) {
@@ -31,32 +31,29 @@ router.post('/register', async (req, res) => {
     return;
   }
 
-  const normalizedEmail = email.toLowerCase().trim();
-
-  const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
-  if (existing.rows.length > 0) {
+  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email.toLowerCase().trim());
+  if (existing !== undefined) {
     res.status(409).json({ error: 'Ya existe una cuenta con ese correo.' });
     return;
   }
 
   const passwordHash = bcrypt.hashSync(password, 10);
+  const normalizedEmail = email.toLowerCase().trim();
   const adminEmail = process.env.ADMIN_EMAIL;
   const role = (adminEmail !== undefined && normalizedEmail === adminEmail.toLowerCase().trim()) ? 'admin' : 'student';
 
-  const inserted = await pool.query(
-    `INSERT INTO users (name, email, password_hash, goal, role)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [name.trim(), normalizedEmail, passwordHash, goal || null, role]
-  );
+  const result = db.prepare(`
+    INSERT INTO users (name, email, password_hash, goal, role)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(name.trim(), normalizedEmail, passwordHash, goal || null, role);
 
-  const user = inserted.rows[0];
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
   const token = signToken(user);
 
   res.status(201).json({ token: token, user: publicUser(user) });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', (req, res) => {
   const { email, password } = req.body;
 
   if (email === undefined || password === undefined) {
@@ -64,8 +61,7 @@ router.post('/login', async (req, res) => {
     return;
   }
 
-  const result = await pool.query('SELECT * FROM users WHERE email = $1', [email.toLowerCase().trim()]);
-  const user = result.rows[0];
+  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.toLowerCase().trim());
 
   if (user === undefined) {
     res.status(401).json({ error: 'Credenciales inválidas.' });
@@ -82,9 +78,8 @@ router.post('/login', async (req, res) => {
   res.json({ token: token, user: publicUser(user) });
 });
 
-router.get('/me', requireAuth, async (req, res) => {
-  const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
-  const user = result.rows[0];
+router.get('/me', requireAuth, (req, res) => {
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
 
   if (user === undefined) {
     res.status(404).json({ error: 'Usuario no encontrado.' });

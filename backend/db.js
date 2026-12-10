@@ -76,6 +76,7 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS activity_log_section_idx ON activity_log (section, created_at DESC);
 
   ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
+  ALTER TABLE courses ADD COLUMN IF NOT EXISTS coordinator_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
   ALTER TABLE materials ADD COLUMN IF NOT EXISTS file_object_path TEXT;
 
   CREATE TABLE IF NOT EXISTS student_course_library (

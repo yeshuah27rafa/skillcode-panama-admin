@@ -5,6 +5,21 @@ import { requireAuth, requireCoordinator } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth, requireCoordinator);
 
+// Cursos que el usuario puede gestionar. El admin ve todos; el coordinador,
+// únicamente los que le fueron asignados desde el panel administrativo.
+router.get('/courses', async (req, res) => {
+  const scopeId = req.user.role === 'admin' ? null : req.user.id;
+  const result = await pool.query(
+    `SELECT id, title, slug, category, level, summary, description, duration_hours,
+            syllabus, accent, coordinator_id
+     FROM courses
+     WHERE ($1::int IS NULL OR coordinator_id = $1)
+     ORDER BY title`,
+    [scopeId]
+  );
+  res.json({ courses: result.rows });
+});
+
 router.get('/overview', async (req, res) => {
   const scopeId = req.user.role === 'admin' ? null : req.user.id;
   const [stats, enrollments, courses] = await Promise.all([

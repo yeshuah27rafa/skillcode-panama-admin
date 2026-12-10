@@ -83,7 +83,7 @@ export default function CourseDetail() {
             {modules.length > 0 ? (
               <div className="academic-view">
                 {modules.map((module, moduleIndex) => (
-                  <details className="academic-view__module" key={module.id} open>
+                  <details className="academic-view__module" key={module.id}>
                     <summary>
                       <span className="academic-view__number">Módulo {String(moduleIndex + 1).padStart(2, '0')}</span>
                       <strong>{module.title}</strong>
@@ -94,7 +94,7 @@ export default function CourseDetail() {
                     ) : (
                       <div className="academic-view__units">
                         {module.units.map((unit, unitIndex) => (
-                          <details className="academic-view__unit" key={unit.id} open>
+                          <details className="academic-view__unit" key={unit.id}>
                             <summary>
                               <span>{moduleIndex + 1}.{unitIndex + 1}</span>
                               <strong>{unit.title}</strong>

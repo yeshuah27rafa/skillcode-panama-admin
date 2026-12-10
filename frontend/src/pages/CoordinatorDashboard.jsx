@@ -54,6 +54,9 @@ export default function CoordinatorDashboard() {
                   <p className="enrollment-card__meta">{course.enrollments} estudiantes inscritos</p>
                   <div className="progress-label"><span>Progreso promedio</span><strong>{course.average_progress}%</strong></div>
                   <div className="progress-track"><div className="progress-fill" style={{ width: course.average_progress + '%' }} /></div>
+                  <div style={{ marginTop: '1rem' }}>
+                    <Link to={'/coordinacion/cursos/' + course.id + '/estructura'} className="btn btn-outline">Gestionar contenido</Link>
+                  </div>
                 </article>
               ))}
             </div>

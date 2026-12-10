@@ -7,7 +7,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import pool from '../db.js';
-import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { requireAuth, requireCoordinator } from '../middleware/auth.js';
 import { uploadMaterialFile, deleteMaterialFile, isStorageConfigured } from '../storage.js';
 import { logActivity } from '../activity.js';
 
@@ -57,6 +57,32 @@ function positionValue(value, fallback = 0) {
 
 async function deleteStoredObjects(paths) {
   await Promise.all(paths.filter(Boolean).map((path) => deleteMaterialFile(path).catch(() => {})));
+}
+
+// Los administradores pueden gestionar cualquier curso. Un coordinador
+// solo puede gestionar el curso que un administrador le haya asignado.
+const courseScopeQueries = {
+  course: 'SELECT id, coordinator_id FROM courses WHERE id = $1',
+  module: 'SELECT c.id, c.coordinator_id FROM course_modules m JOIN courses c ON c.id = m.course_id WHERE m.id = $1',
+  unit: 'SELECT c.id, c.coordinator_id FROM course_units u JOIN course_modules m ON m.id = u.module_id JOIN courses c ON c.id = m.course_id WHERE u.id = $1',
+  content: 'SELECT c.id, c.coordinator_id FROM course_contents cc JOIN course_units u ON u.id = cc.unit_id JOIN course_modules m ON m.id = u.module_id JOIN courses c ON c.id = m.course_id WHERE cc.id = $1',
+  resource: 'SELECT c.id, c.coordinator_id FROM content_resources r JOIN course_contents cc ON cc.id = r.content_id JOIN course_units u ON u.id = cc.unit_id JOIN course_modules m ON m.id = u.module_id JOIN courses c ON c.id = m.course_id WHERE r.id = $1'
+};
+
+function requireCourseScope(paramName, scopeType) {
+  return async (req, res, next) => {
+    try {
+      const result = await pool.query(courseScopeQueries[scopeType], [req.params[paramName]]);
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Elemento académico no encontrado.' });
+      const course = result.rows[0];
+      if (req.user.role !== 'admin' && String(course.coordinator_id) !== String(req.user.id)) {
+        return res.status(403).json({ error: 'Solo puedes gestionar los cursos que tienes asignados.' });
+      }
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 async function ensureLegacyModules(courseId) {
@@ -159,13 +185,12 @@ router.get('/courses/:slug/structure', async (req, res) => {
   res.json({ modules });
 });
 
-// Todas las rutas administrativas de esta primera entrega quedan
-// limitadas a administradores. El rol coordinador se incorporará
-// con autorización por módulo en una fase específica.
-admin.use(requireAuth, requireAdmin);
+// La gestión académica está disponible para administradores y coordinadores.
+// El alcance se valida en cada ruta: el coordinador solo accede a sus cursos.
+admin.use(requireAuth, requireCoordinator);
 
 // MÓDULOS
-admin.get('/courses/:courseId/modules', async (req, res) => {
+admin.get('/courses/:courseId/modules', requireCourseScope('courseId', 'course'), async (req, res) => {
   await ensureLegacyModules(req.params.courseId);
   const result = await pool.query(
     'SELECT * FROM course_modules WHERE course_id = $1 ORDER BY position, id',
@@ -174,7 +199,7 @@ admin.get('/courses/:courseId/modules', async (req, res) => {
   res.json({ modules: result.rows });
 });
 
-admin.post('/courses/:courseId/modules', async (req, res) => {
+admin.post('/courses/:courseId/modules', requireCourseScope('courseId', 'course'), async (req, res) => {
   const error = requiredText(req.body.title, 'El título');
   if (error) return res.status(400).json({ error });
   const course = await pool.query('SELECT id, title FROM courses WHERE id = $1', [req.params.courseId]);
@@ -189,7 +214,7 @@ admin.post('/courses/:courseId/modules', async (req, res) => {
   res.status(201).json({ module: inserted.rows[0] });
 });
 
-admin.put('/modules/:id', async (req, res) => {
+admin.put('/modules/:id', requireCourseScope('id', 'module'), async (req, res) => {
   const current = await pool.query('SELECT * FROM course_modules WHERE id = $1', [req.params.id]);
   if (current.rowCount === 0) return res.status(404).json({ error: 'Módulo no encontrado.' });
   const title = req.body.title === undefined ? current.rows[0].title : String(req.body.title).trim();
@@ -202,7 +227,7 @@ admin.put('/modules/:id', async (req, res) => {
   res.json({ module: updated.rows[0] });
 });
 
-admin.delete('/modules/:id', async (req, res) => {
+admin.delete('/modules/:id', requireCourseScope('id', 'module'), async (req, res) => {
   const paths = await resourcePathsFor('m.id = $1', [req.params.id]);
   const deleted = await pool.query('DELETE FROM course_modules WHERE id = $1 RETURNING id', [req.params.id]);
   if (deleted.rowCount === 0) return res.status(404).json({ error: 'Módulo no encontrado.' });
@@ -211,12 +236,12 @@ admin.delete('/modules/:id', async (req, res) => {
 });
 
 // UNIDADES
-admin.get('/modules/:moduleId/units', async (req, res) => {
+admin.get('/modules/:moduleId/units', requireCourseScope('moduleId', 'module'), async (req, res) => {
   const result = await pool.query('SELECT * FROM course_units WHERE module_id = $1 ORDER BY position, id', [req.params.moduleId]);
   res.json({ units: result.rows });
 });
 
-admin.post('/modules/:moduleId/units', async (req, res) => {
+admin.post('/modules/:moduleId/units', requireCourseScope('moduleId', 'module'), async (req, res) => {
   const error = requiredText(req.body.title, 'El título');
   if (error) return res.status(400).json({ error });
   const parent = await pool.query('SELECT id FROM course_modules WHERE id = $1', [req.params.moduleId]);
@@ -229,7 +254,7 @@ admin.post('/modules/:moduleId/units', async (req, res) => {
   res.status(201).json({ unit: inserted.rows[0] });
 });
 
-admin.put('/units/:id', async (req, res) => {
+admin.put('/units/:id', requireCourseScope('id', 'unit'), async (req, res) => {
   const current = await pool.query('SELECT * FROM course_units WHERE id = $1', [req.params.id]);
   if (current.rowCount === 0) return res.status(404).json({ error: 'Unidad no encontrada.' });
   const title = req.body.title === undefined ? current.rows[0].title : String(req.body.title).trim();
@@ -242,7 +267,7 @@ admin.put('/units/:id', async (req, res) => {
   res.json({ unit: updated.rows[0] });
 });
 
-admin.delete('/units/:id', async (req, res) => {
+admin.delete('/units/:id', requireCourseScope('id', 'unit'), async (req, res) => {
   const paths = await resourcePathsFor('u.id = $1', [req.params.id]);
   const deleted = await pool.query('DELETE FROM course_units WHERE id = $1 RETURNING id', [req.params.id]);
   if (deleted.rowCount === 0) return res.status(404).json({ error: 'Unidad no encontrada.' });
@@ -251,12 +276,12 @@ admin.delete('/units/:id', async (req, res) => {
 });
 
 // CONTENIDOS
-admin.get('/units/:unitId/contents', async (req, res) => {
+admin.get('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async (req, res) => {
   const result = await pool.query('SELECT * FROM course_contents WHERE unit_id = $1 ORDER BY position, id', [req.params.unitId]);
   res.json({ contents: result.rows });
 });
 
-admin.post('/units/:unitId/contents', async (req, res) => {
+admin.post('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async (req, res) => {
   const error = requiredText(req.body.title, 'El título');
   if (error) return res.status(400).json({ error });
   const types = ['lesson', 'reading', 'exercise', 'video', 'activity'];
@@ -277,7 +302,7 @@ admin.post('/units/:unitId/contents', async (req, res) => {
   res.status(201).json({ content: inserted.rows[0] });
 });
 
-admin.put('/contents/:id', async (req, res) => {
+admin.put('/contents/:id', requireCourseScope('id', 'content'), async (req, res) => {
   const current = await pool.query('SELECT * FROM course_contents WHERE id = $1', [req.params.id]);
   if (current.rowCount === 0) return res.status(404).json({ error: 'Contenido no encontrado.' });
   const title = req.body.title === undefined ? current.rows[0].title : String(req.body.title).trim();
@@ -306,7 +331,7 @@ admin.put('/contents/:id', async (req, res) => {
   res.json({ content: updated.rows[0] });
 });
 
-admin.delete('/contents/:id', async (req, res) => {
+admin.delete('/contents/:id', requireCourseScope('id', 'content'), async (req, res) => {
   const paths = await pool.query('SELECT storage_object_path FROM content_resources WHERE content_id = $1', [req.params.id]);
   const deleted = await pool.query('DELETE FROM course_contents WHERE id = $1 RETURNING id', [req.params.id]);
   if (deleted.rowCount === 0) return res.status(404).json({ error: 'Contenido no encontrado.' });
@@ -315,12 +340,12 @@ admin.delete('/contents/:id', async (req, res) => {
 });
 
 // RECURSOS
-admin.get('/contents/:contentId/resources', async (req, res) => {
+admin.get('/contents/:contentId/resources', requireCourseScope('contentId', 'content'), async (req, res) => {
   const result = await pool.query('SELECT * FROM content_resources WHERE content_id = $1 ORDER BY position, id', [req.params.contentId]);
   res.json({ resources: result.rows });
 });
 
-admin.post('/contents/:contentId/resources', handleUpload, async (req, res) => {
+admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'content'), handleUpload, async (req, res) => {
   const titleError = requiredText(req.body.title, 'El título');
   if (titleError) return res.status(400).json({ error: titleError });
   const parent = await pool.query('SELECT id FROM course_contents WHERE id = $1', [req.params.contentId]);
@@ -376,7 +401,7 @@ admin.post('/contents/:contentId/resources', handleUpload, async (req, res) => {
   res.status(201).json({ resource: inserted.rows[0] });
 });
 
-admin.delete('/resources/:id', async (req, res) => {
+admin.delete('/resources/:id', requireCourseScope('id', 'resource'), async (req, res) => {
   const result = await pool.query('DELETE FROM content_resources WHERE id = $1 RETURNING *', [req.params.id]);
   if (result.rowCount === 0) return res.status(404).json({ error: 'Recurso no encontrado.' });
   await deleteMaterialFile(result.rows[0].storage_object_path).catch(() => {});

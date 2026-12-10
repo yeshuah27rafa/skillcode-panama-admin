@@ -6,23 +6,30 @@ const router = Router();
 router.use(requireAuth, requireCoordinator);
 
 router.get('/overview', async (req, res) => {
+  const scopeId = req.user.role === 'admin' ? null : req.user.id;
   const [stats, enrollments, courses] = await Promise.all([
     pool.query(`SELECT
       COUNT(DISTINCT e.user_id)::int AS students,
       COUNT(e.id)::int AS enrollments,
       COUNT(*) FILTER (WHERE e.status = 'completado')::int AS completed
-      FROM enrollments e`),
+      FROM enrollments e
+      WHERE ($1::int IS NULL OR e.course_id IN (SELECT id FROM courses WHERE coordinator_id = $1))`,
+      [scopeId]),
     pool.query(`SELECT e.id AS enrollment_id, e.progress, e.status, e.enrolled_at,
       u.id AS student_id, u.name AS student_name, u.email AS student_email,
       c.id AS course_id, c.title AS course_title, c.slug AS course_slug
       FROM enrollments e
       JOIN users u ON u.id = e.user_id
       JOIN courses c ON c.id = e.course_id
-      ORDER BY e.enrolled_at DESC LIMIT 100`),
+      WHERE ($1::int IS NULL OR c.coordinator_id = $1)
+      ORDER BY e.enrolled_at DESC LIMIT 100`,
+      [scopeId]),
     pool.query(`SELECT c.id, c.title, COUNT(e.id)::int AS enrollments,
       COALESCE(ROUND(AVG(e.progress)), 0)::int AS average_progress
       FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id
-      GROUP BY c.id ORDER BY c.title`)
+      WHERE ($1::int IS NULL OR c.coordinator_id = $1)
+      GROUP BY c.id ORDER BY c.title`,
+      [scopeId])
   ]);
 
   res.json({

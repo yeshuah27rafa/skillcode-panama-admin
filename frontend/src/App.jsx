@@ -24,6 +24,8 @@ import AdminMaterials from './pages/admin/AdminMaterials.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
 import AdminActivity from './pages/admin/AdminActivity.jsx';
 import AdminAcademicStructure from './pages/admin/AdminAcademicStructure.jsx';
+import CoordinatorDashboard from './pages/CoordinatorDashboard.jsx';
+import CoordinatorRoute from './components/CoordinatorRoute.jsx';
 
 export default function App() {
   return (
@@ -39,6 +41,7 @@ export default function App() {
           <Route path="/ingresar" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/coordinacion" element={<CoordinatorRoute><CoordinatorDashboard /></CoordinatorRoute>} />
 
           <Route path="/admin" element={<AdminRoute><AdminCourses /></AdminRoute>} />
           <Route path="/admin/usuarios" element={<AdminRoute><AdminUsers /></AdminRoute>} />

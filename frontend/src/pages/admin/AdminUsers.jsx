@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import AdminTabs from '../../components/AdminTabs.jsx';
 import PasswordInput from '../../components/PasswordInput.jsx';
 
-const ROLE_LABELS = { student: 'Estudiante', admin: 'Admin' };
+const ROLE_LABELS = { student: 'Estudiante', coordinator: 'Coordinador', admin: 'Administrador' };
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -174,7 +174,7 @@ export default function AdminUsers() {
                   <div className="admin-row__line">
                     <div className="admin-row__main">
                       <div className="admin-row__tags">
-                        <span className={user.role === 'admin' ? 'tag tag--amber' : 'tag tag--brand'}>{ROLE_LABELS[user.role]}</span>
+                        <span className={user.role === 'admin' ? 'tag tag--amber' : user.role === 'coordinator' ? 'tag tag--brand' : 'tag'}>{ROLE_LABELS[user.role]}</span>
                         {isSelf && <span className="tag">tú</span>}
                       </div>
                       <h3 className="admin-row__title">{user.name}</h3>

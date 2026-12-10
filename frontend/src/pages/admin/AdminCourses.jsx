@@ -56,6 +56,7 @@ export default function AdminCourses() {
                   <span className="admin-row__meta">{course.level} · {course.duration_hours} h · /{course.slug}</span>
                 </div>
                 <div className="admin-row__actions">
+                  <Link to={'/admin/cursos/' + course.id + '/estructura'} className="btn btn-primary btn-sm-like">Estructura</Link>
                   <Link to={'/admin/cursos/' + course.id + '/materiales'} className="btn btn-outline btn-sm-like">Materiales</Link>
                   <Link to={'/admin/cursos/' + course.id + '/editar'} className="btn btn-outline btn-sm-like">Editar</Link>
                   <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(course)}>Eliminar</button>

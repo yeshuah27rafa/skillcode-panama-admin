@@ -2,8 +2,6 @@
 -- Ejecutar mediante: npm run migrate
 -- No modifica ni elimina courses.syllabus ni materials; ambos se conservan para compatibilidad.
 
-BEGIN;
-
 CREATE TABLE IF NOT EXISTS course_modules (
   id BIGSERIAL PRIMARY KEY,
   course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -80,4 +78,3 @@ CREATE TABLE IF NOT EXISTS content_resources (
 CREATE INDEX IF NOT EXISTS content_resources_content_position_idx
   ON content_resources (content_id, position, id);
 
-COMMIT;

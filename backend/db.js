@@ -77,6 +77,21 @@ await pool.query(`
 
   ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';
   ALTER TABLE materials ADD COLUMN IF NOT EXISTS file_object_path TEXT;
+
+  CREATE TABLE IF NOT EXISTS student_course_library (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    is_favorite BOOLEAN NOT NULL DEFAULT false,
+    is_saved BOOLEAN NOT NULL DEFAULT false,
+    note TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(user_id, course_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS student_course_library_user_idx
+    ON student_course_library (user_id, updated_at DESC);
+
 `);
 
 const adminEmail = process.env.ADMIN_EMAIL;

@@ -46,6 +46,7 @@ export default function App() {
           <Route path="/admin/cursos/nuevo" element={<AdminRoute><AdminCourseForm /></AdminRoute>} />
           <Route path="/admin/cursos/:id/editar" element={<AdminRoute><AdminCourseForm /></AdminRoute>} />
           <Route path="/admin/cursos/:id/materiales" element={<AdminRoute><AdminMaterials /></AdminRoute>} />
+          <Route path="/admin/cursos/:id/estructura" element={<AdminRoute><AdminAcademicStructure /></AdminRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

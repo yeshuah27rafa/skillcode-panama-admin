@@ -6,6 +6,8 @@ export default function CoordinatorDashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [showAllCourses, setShowAllCourses] = useState(false);
+  const [showAllEnrollments, setShowAllEnrollments] = useState(false);
 
   useEffect(() => {
     api.getCoordinatorOverview()
@@ -21,6 +23,9 @@ export default function CoordinatorDashboard() {
       [item.student_name, item.student_email, item.course_title].some((value) => String(value).toLowerCase().includes(q))
     );
   }, [data, search]);
+
+  const displayedCourses = showAllCourses ? (data?.courses || []) : (data?.courses || []).slice(0, 4);
+  const displayedEnrollments = search.trim() || showAllEnrollments ? visible : visible.slice(0, 2);
 
   return (
     <section className="page-section">
@@ -48,7 +53,7 @@ export default function CoordinatorDashboard() {
               <h2 className="section-title">Resumen académico</h2>
             </div>
             <div className="dash-grid" style={{ marginBottom: 'var(--sp-5)' }}>
-              {data.courses.map((course) => (
+              {displayedCourses.map((course) => (
                 <article className="enrollment-card" key={course.id}>
                   <h3 className="enrollment-card__title">{course.title}</h3>
                   <p className="enrollment-card__meta">{course.enrollments} estudiantes inscritos</p>
@@ -63,6 +68,13 @@ export default function CoordinatorDashboard() {
                 </article>
               ))}
             </div>
+            {data.courses.length > 4 && (
+              <div className="load-more">
+                <button type="button" className="btn btn-outline" onClick={() => setShowAllCourses((value) => !value)}>
+                  {showAllCourses ? 'Mostrar menos cursos' : 'Ver más cursos (' + (data.courses.length - 4) + ')'}
+                </button>
+              </div>
+            )}
 
             <div className="section-head" style={{ textAlign: 'left', marginBottom: 'var(--sp-3)' }}>
               <span className="eyebrow">Actividad de estudiantes</span>
@@ -70,7 +82,7 @@ export default function CoordinatorDashboard() {
             </div>
             <div className="admin-toolbar"><input className="admin-toolbar__search" type="search" placeholder="Buscar estudiante o curso..." value={search} onChange={(event) => setSearch(event.target.value)} /></div>
             <div className="admin-table">
-              {visible.map((item) => (
+              {displayedEnrollments.map((item) => (
                 <article className="admin-row" key={item.enrollment_id}>
                   <div className="admin-row__main">
                     <h3 className="admin-row__title">{item.student_name}</h3>
@@ -81,8 +93,15 @@ export default function CoordinatorDashboard() {
                   <span className="tag">{item.status === 'completado' ? 'Completado' : 'En curso'}</span>
                 </article>
               ))}
-              {visible.length === 0 && <div className="empty-state"><div className="empty-state__title">Sin resultados</div><p>No hay inscripciones que coincidan con la búsqueda.</p></div>}
+              {displayedEnrollments.length === 0 && <div className="empty-state"><div className="empty-state__title">Sin resultados</div><p>No hay inscripciones que coincidan con la búsqueda.</p></div>}
             </div>
+            {!search.trim() && visible.length > 2 && (
+              <div className="load-more">
+                <button type="button" className="btn btn-outline" onClick={() => setShowAllEnrollments((value) => !value)}>
+                  {showAllEnrollments ? 'Mostrar menos inscripciones' : 'Ver más inscripciones (' + (visible.length - 2) + ')'}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -8,7 +8,7 @@
 import pool from './db.js';
 
 // Secciones válidas del registro (se usan también como filtro en el panel)
-export const ACTIVITY_SECTIONS = ['cursos', 'materiales', 'usuarios', 'sesiones', 'inscripciones'];
+export const ACTIVITY_SECTIONS = ['cursos', 'materiales', 'usuarios', 'sesiones', 'inscripciones', 'academica'];
 
 // actor: { id, name, email } o null. Guarda una copia del nombre/correo
 // para que el registro siga siendo legible aunque la cuenta se elimine después.

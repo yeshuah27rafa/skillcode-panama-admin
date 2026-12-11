@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS course_modules (
 ALTER TABLE course_modules
   ADD COLUMN IF NOT EXISTS legacy_syllabus_index INTEGER;
 
-DO $
+DO $migration$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -29,7 +29,7 @@ BEGIN
       ADD CONSTRAINT course_modules_legacy_index_unique
       UNIQUE (course_id, legacy_syllabus_index);
   END IF;
-END $;
+END $migration$;
 
 CREATE INDEX IF NOT EXISTS course_modules_course_position_idx
   ON course_modules (course_id, position, id);
@@ -127,7 +127,7 @@ ALTER TABLE content_resources
     CHECK (jsonb_typeof(metadata) = 'object'),
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
-DO $
+DO $migration$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -137,7 +137,7 @@ BEGIN
   ) THEN
     EXECUTE 'UPDATE content_resources SET storage_object_path = file_object_path WHERE storage_object_path IS NULL AND file_object_path IS NOT NULL';
   END IF;
-END $;
+END $migration$;
 
 ALTER TABLE content_resources DROP CONSTRAINT IF EXISTS content_resources_resource_type_check;
 ALTER TABLE content_resources ADD CONSTRAINT content_resources_resource_type_check

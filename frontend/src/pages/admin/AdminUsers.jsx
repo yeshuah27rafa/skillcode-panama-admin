@@ -196,7 +196,7 @@ export default function AdminUsers() {
                         <span className="admin-row__meta">
                           Cursos inscritos: {user.enrolled_courses?.length ? user.enrolled_courses.join(' · ') : 'Ninguno'}
                         </span>
-                      </span>
+                      )}
                     </div>
                     <div className="admin-row__actions">
                       <button type="button" className="btn btn-outline btn-sm-like" onClick={() => openEdit(user)}>Editar</button>

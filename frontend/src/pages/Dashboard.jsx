@@ -47,7 +47,7 @@ export default function Dashboard() {
                 <p className="enrollment-card__meta">{item.category} · {item.level}</p>
                 <label className="field library-card__notes">
                   <span>Mis notas privadas</span>
-                  <textarea rows="3" maxLength="10000" value={notes[item.course_id] ?? item.note ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [item.course_id]: event.target.value }))} placeholder="Ideas, dudas o recordatorios sobre este curso..." />
+                  <textarea rows="2" maxLength="10000" value={notes[item.course_id] ?? item.note ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [item.course_id]: event.target.value }))} placeholder="Ideas, dudas o recordatorios sobre este curso..." />
                 </label>
                 <div className="admin-row__actions">
                   <button type="button" className="btn btn-primary btn-sm-like" onClick={async () => {

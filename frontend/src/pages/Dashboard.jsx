@@ -26,7 +26,7 @@ export default function Dashboard() {
   const favoriteItems = library.filter((item) => item.is_favorite);
   const savedItems = library.filter((item) => item.is_saved);
   const noteOnlyItems = library.filter((item) => !item.is_favorite && !item.is_saved && item.note);
-  const displayedEnrollments = showAllEnrollments ? (enrollments || []) : (enrollments || []).slice(0, 4);
+  const displayedEnrollments = showAllEnrollments ? (enrollments || []) : (enrollments || []).slice(0, 2);
 
   function renderLibraryRow(title, description, items, tagLabel, tagClass) {
     return (
@@ -122,10 +122,10 @@ export default function Dashboard() {
             ))}
           </div>
         )}
-        {enrollments !== null && enrollments.length > 4 && (
+        {enrollments !== null && enrollments.length > 2 && (
           <div className="load-more">
             <button type="button" className="btn btn-outline" onClick={() => setShowAllEnrollments((value) => !value)}>
-              {showAllEnrollments ? 'Mostrar menos cursos' : 'Ver más cursos (' + (enrollments.length - 4) + ')'}
+              {showAllEnrollments ? 'Mostrar menos cursos' : 'Ver más cursos (' + (enrollments.length - 2) + ')'}
             </button>
           </div>
         )}

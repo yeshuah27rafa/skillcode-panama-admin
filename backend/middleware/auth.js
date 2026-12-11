@@ -59,4 +59,19 @@ export async function requireAdmin(req, res, next) {
   next();
 }
 
+export async function requireCoordinator(req, res, next) {
+  if (req.user === undefined) {
+    res.status(403).json({ error: 'No tienes permisos para esta acción.' });
+    return;
+  }
+
+  const { rows } = await pool.query('SELECT role FROM users WHERE id = $1', [req.user.id]);
+  if (rows.length === 0 || !['admin', 'coordinator'].includes(rows[0].role)) {
+    res.status(403).json({ error: 'Esta sección es exclusiva para coordinación académica.' });
+    return;
+  }
+
+  next();
+}
+
 export { JWT_SECRET };

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import '../styles/academic.css';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -14,14 +15,56 @@ export default function CourseDetail() {
 
   const [course, setCourse] = useState(null);
   const [materials, setMaterials] = useState([]);
+  const [modules, setModules] = useState([]);
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isEnrolling, setIsEnrolling] = useState(false);
+  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSavingLibrary, setIsSavingLibrary] = useState(false);
 
   useEffect(() => {
     setCourse(null);
     api.getCourse(slug).then((data) => setCourse(data.course)).catch(() => setCourse(false));
     api.getCourseMaterials(slug).then((data) => setMaterials(data.materials)).catch(() => setMaterials([]));
+    api.getCourseStructure(slug).then((data) => setModules(data.modules || [])).catch(() => setModules([]));
   }, [slug]);
+
+  useEffect(() => {
+    setIsFavorite(false);
+    setIsSaved(false);
+    if (user === null || !course || course === false) {
+      setIsEnrolled(false);
+      return;
+    }
+    api.getStudentLibrary().then((data) => {
+      const item = data.items.find((entry) => entry.course_id === course.id);
+      setIsFavorite(Boolean(item?.is_favorite));
+      setIsSaved(Boolean(item?.is_saved));
+    }).catch(() => {});
+    api.getMyEnrollments().then((data) => {
+      setIsEnrolled(data.enrollments.some((entry) => entry.course.id === course.id));
+    }).catch(() => setIsEnrolled(false));
+  }, [user, course]);
+
+  async function updateLibrary(patch) {
+    if (user === null) {
+      navigate('/ingresar', { state: { from: '/cursos/' + slug } });
+      return;
+    }
+    setIsSavingLibrary(true);
+    setStatus({ type: null, message: '' });
+    try {
+      const data = await api.updateStudentLibrary(course.id, patch);
+      setIsFavorite(data.item.is_favorite);
+      setIsSaved(data.item.is_saved);
+      setStatus({ type: 'success', message: 'Tu espacio personal se actualizó correctamente.' });
+    } catch (err) {
+      setStatus({ type: 'error', message: err.message });
+    } finally {
+      setIsSavingLibrary(false);
+    }
+  }
 
   async function handleEnroll() {
     if (user === null) {
@@ -34,6 +77,7 @@ export default function CourseDetail() {
 
     try {
       await api.enroll(course.id);
+      setIsEnrolled(true);
       setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes verlo en tu panel "Mis cursos".' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
@@ -77,14 +121,70 @@ export default function CourseDetail() {
             <p className="section-desc" style={{ maxWidth: 'none', marginBottom: 'var(--sp-4)' }}>{course.description}</p>
 
             <h2 className="section-title" style={{ fontSize: '1.4rem' }}>Contenido del curso</h2>
-            <div className="syllabus-list">
-              {course.syllabus.map((topic, index) => (
-                <div className="syllabus-item" key={index}>
-                  <span className="syllabus-item__index">{String(index + 1).padStart(2, '0')}</span>
-                  <span>{topic}</span>
-                </div>
-              ))}
-            </div>
+            {modules.length > 0 ? (
+              <div className="academic-view">
+                {modules.map((module, moduleIndex) => (
+                  <details className="academic-view__module" key={module.id}>
+                    <summary>
+                      <span className="academic-view__number">Módulo {String(moduleIndex + 1).padStart(2, '0')}</span>
+                      <strong>{module.title}</strong>
+                    </summary>
+                    {module.description && <p className="academic-view__description">{module.description}</p>}
+                    {module.units.length === 0 ? (
+                      <p className="academic-view__empty">Los contenidos de este módulo se están preparando.</p>
+                    ) : (
+                      <div className="academic-view__units">
+                        {module.units.map((unit, unitIndex) => (
+                          <details className="academic-view__unit" key={unit.id}>
+                            <summary>
+                              <span>{moduleIndex + 1}.{unitIndex + 1}</span>
+                              <strong>{unit.title}</strong>
+                            </summary>
+                            {unit.description && <p className="academic-view__description">{unit.description}</p>}
+                            {unit.contents.length === 0 ? (
+                              <p className="academic-view__empty">Todavía no hay lecciones en esta unidad.</p>
+                            ) : (
+                              <div className="academic-view__contents">
+                                {unit.contents.map((content) => (
+                                  <article className="academic-view__content" key={content.id}>
+                                    <h4>{content.title}</h4>
+                                    {content.summary && <p>{content.summary}</p>}
+                                    {(content.blocks || []).map((block, blockIndex) => (
+                                      block.type === 'heading' ? <h5 key={blockIndex}>{block.content}</h5> :
+                                      block.type === 'code' ? <pre key={blockIndex}><code>{block.content}</code></pre> :
+                                      <p key={blockIndex}>{block.content}</p>
+                                    ))}
+                                    {content.resources.length > 0 && (
+                                      <ul className="academic-view__resources">
+                                        {content.resources.map((resource) => (
+                                          <li key={resource.id}>
+                                            <span className="tag">{resource.resource_type.toUpperCase()}</span>
+                                            <a href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </article>
+                                ))}
+                              </div>
+                            )}
+                          </details>
+                        ))}
+                      </div>
+                    )}
+                  </details>
+                ))}
+              </div>
+            ) : (
+              <div className="syllabus-list">
+                {course.syllabus.map((topic, index) => (
+                  <div className="syllabus-item" key={index}>
+                    <span className="syllabus-item__index">{String(index + 1).padStart(2, '0')}</span>
+                    <span>{topic}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {materials.length > 0 && (
               <>
@@ -126,6 +226,10 @@ export default function CourseDetail() {
               <span className="enroll-card__value">{course.category}</span>
             </div>
 
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginTop: 'var(--sp-3)' }}>
+              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isFavorite: !isFavorite })}>{isFavorite ? '★ En favoritos' : '☆ Añadir favorito'}</button>
+              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isSaved: !isSaved })}>{isSaved ? '✓ Guardado' : 'Guardar curso'}</button>
+            </div>
             {status.type === 'success' && <p className="form-success" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}
             {status.type === 'error' && <p className="form-error" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}
 
@@ -134,9 +238,9 @@ export default function CourseDetail() {
               className="btn btn-primary btn-block"
               style={{ marginTop: 'var(--sp-3)' }}
               onClick={handleEnroll}
-              disabled={isEnrolling || status.type === 'success'}
+              disabled={isEnrolling || isEnrolled}
             >
-              {user === null ? 'Inicia sesión para inscribirte' : isEnrolling ? 'Inscribiendo...' : 'Inscribirme'}
+              {user === null ? 'Inicia sesión para inscribirte' : isEnrolled ? 'Ya estás inscrito' : isEnrolling ? 'Inscribiendo...' : 'Inscribirme'}
             </button>
           </aside>
         </div>

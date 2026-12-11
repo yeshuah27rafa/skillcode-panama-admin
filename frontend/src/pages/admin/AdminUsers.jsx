@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import AdminTabs from '../../components/AdminTabs.jsx';
 import PasswordInput from '../../components/PasswordInput.jsx';
 
-const ROLE_LABELS = { student: 'Estudiante', admin: 'Admin' };
+const ROLE_LABELS = { student: 'Estudiante', coordinator: 'Coordinador', admin: 'Administrador' };
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -20,6 +20,7 @@ export default function AdminUsers() {
 
   const [users, setUsers] = useState(null);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -44,6 +45,8 @@ export default function AdminUsers() {
       clearTimeout(timer);
     };
   }, [search]);
+
+  const filteredUsers = (users || []).filter((user) => roleFilter === 'all' || user.role === roleFilter);
 
   function reloadUsers() {
     api.adminGetUsers(search.trim()).then((data) => setUsers(data.users)).catch((err) => setError(err.message));
@@ -138,12 +141,12 @@ export default function AdminUsers() {
             <span className="eyebrow">Panel admin</span>
             <h1 className="section-title" style={{ marginBottom: '0.2rem' }}>Usuarios</h1>
             <p className="dash-greeting">
-              Cuentas registradas{users !== null ? ' (' + users.length + ')' : ''}. Edita sus datos, cambia contraseñas o elimina cuentas.
+              Cuentas registradas{users !== null ? ' (' + filteredUsers.length + ')' : ''}. Filtra por tipo de cuenta y gestiona sus datos.
             </p>
           </div>
         </div>
 
-        <div className="admin-toolbar">
+        <div className="admin-toolbar admin-users-toolbar">
           <input
             type="search"
             className="admin-toolbar__search"
@@ -151,6 +154,12 @@ export default function AdminUsers() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <select className="admin-users-toolbar__role" aria-label="Filtrar usuarios por rol" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+            <option value="all">Todos los roles</option>
+            <option value="student">Solo estudiantes</option>
+            <option value="coordinator">Solo coordinadores</option>
+            <option value="admin">Solo administradores</option>
+          </select>
         </div>
 
         {error !== '' && <p className="form-error">{error}</p>}
@@ -158,14 +167,14 @@ export default function AdminUsers() {
 
         {users === null ? (
           <p className="loading-dots">cargando usuarios...</p>
-        ) : users.length === 0 ? (
+        ) : filteredUsers.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state__title">Sin resultados</div>
-            <p>No hay cuentas que coincidan con la búsqueda.</p>
+            <p>No hay cuentas que coincidan con los filtros seleccionados.</p>
           </div>
         ) : (
           <div className="admin-table">
-            {users.map((user) => {
+            {filteredUsers.map((user) => {
               const isSelf = currentUser !== null && currentUser.id === user.id;
               const isPanelOpen = openPanel !== null && openPanel.id === user.id;
 
@@ -174,15 +183,20 @@ export default function AdminUsers() {
                   <div className="admin-row__line">
                     <div className="admin-row__main">
                       <div className="admin-row__tags">
-                        <span className={user.role === 'admin' ? 'tag tag--amber' : 'tag tag--brand'}>{ROLE_LABELS[user.role]}</span>
+                        <span className={user.role === 'admin' ? 'tag tag--amber' : user.role === 'coordinator' ? 'tag tag--brand' : 'tag'}>{ROLE_LABELS[user.role]}</span>
                         {isSelf && <span className="tag">tú</span>}
                       </div>
                       <h3 className="admin-row__title">{user.name}</h3>
                       <span className="admin-row__meta">{user.email}</span>
                       <span className="admin-row__meta">
-                        Registro: {formatDate(user.created_at)} · {user.enrollments_count} {user.enrollments_count === 1 ? 'curso' : 'cursos'}
+                        Registro: {formatDate(user.created_at)}
                         {user.goal ? ' · Objetivo: ' + user.goal : ''}
                       </span>
+                      {user.role === 'student' && (
+                        <span className="admin-row__meta">
+                          Cursos inscritos: {user.enrolled_courses?.length ? user.enrolled_courses.join(' · ') : 'Ninguno'}
+                        </span>
+                      )}
                     </div>
                     <div className="admin-row__actions">
                       <button type="button" className="btn btn-outline btn-sm-like" onClick={() => openEdit(user)}>Editar</button>
@@ -220,8 +234,12 @@ export default function AdminUsers() {
                           <label htmlFor={'u-role-' + user.id}>Rol</label>
                           <select id={'u-role-' + user.id} name="role" value={editForm.role} onChange={handleEditChange} disabled={isSelf}>
                             <option value="student">Estudiante</option>
+                            <option value="coordinator">Coordinador académico</option>
                             <option value="admin">Administrador</option>
                           </select>
+                          {editForm.role === 'coordinator' && (
+                            <small>Puede consultar las inscripciones y el progreso de los estudiantes únicamente en los cursos que tenga asignados. No administra usuarios ni la configuración general.</small>
+                          )}
                         </div>
                       </div>
                       <div className="admin-row__actions">

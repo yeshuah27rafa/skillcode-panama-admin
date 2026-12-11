@@ -70,11 +70,20 @@ router.get('/courses', async (req, res) => {
 });
 
 router.post('/courses', async (req, res) => {
-  const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
+  const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
 
   if (!title || !category || !level || !summary || !description || !durationHours || !Array.isArray(syllabus)) {
     res.status(400).json({ error: 'Faltan campos obligatorios del curso.' });
     return;
+  }
+
+  const assignedCoordinatorId = coordinatorId ? Number(coordinatorId) : null;
+  if (assignedCoordinatorId !== null) {
+    const coordinator = await pool.query("SELECT id FROM users WHERE id = $1 AND role = 'coordinator'", [assignedCoordinatorId]);
+    if (!Number.isInteger(assignedCoordinatorId) || coordinator.rowCount === 0) {
+      res.status(400).json({ error: 'El coordinador seleccionado no es válido.' });
+      return;
+    }
   }
 
   let slug = slugify(title);
@@ -84,10 +93,10 @@ router.post('/courses', async (req, res) => {
   }
 
   const inserted = await pool.query(
-    `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent, coordinator_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING *`,
-    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal']
+    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal', assignedCoordinatorId]
   );
 
   await logActivity(req.user, 'cursos', 'Curso creado', '"' + title + '" (' + category + ', ' + level + ')');
@@ -104,13 +113,24 @@ router.put('/courses/:id', async (req, res) => {
     return;
   }
 
-  const { title, category, level, summary, description, durationHours, syllabus, accent } = req.body;
+  const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
+  let assignedCoordinatorId = existing.coordinator_id ?? null;
+  if (coordinatorId !== undefined) {
+    assignedCoordinatorId = coordinatorId ? Number(coordinatorId) : null;
+    if (assignedCoordinatorId !== null) {
+      const coordinator = await pool.query("SELECT id FROM users WHERE id = $1 AND role = 'coordinator'", [assignedCoordinatorId]);
+      if (!Number.isInteger(assignedCoordinatorId) || coordinator.rowCount === 0) {
+        res.status(400).json({ error: 'El coordinador seleccionado no es válido.' });
+        return;
+      }
+    }
+  }
 
   const updated = await pool.query(
     `UPDATE courses SET
        title = $1, category = $2, level = $3, summary = $4, description = $5,
-       duration_hours = $6, syllabus = $7, accent = $8
-     WHERE id = $9
+       duration_hours = $6, syllabus = $7, accent = $8, coordinator_id = $9
+     WHERE id = $10
      RETURNING *`,
     [
       title ?? existing.title,
@@ -121,6 +141,7 @@ router.put('/courses/:id', async (req, res) => {
       durationHours ?? existing.duration_hours,
       Array.isArray(syllabus) ? JSON.stringify(syllabus) : JSON.stringify(existing.syllabus),
       accent ?? existing.accent,
+      assignedCoordinatorId,
       req.params.id
     ]
   );
@@ -141,11 +162,23 @@ router.delete('/courses/:id', async (req, res) => {
     'SELECT file_object_path FROM materials WHERE course_id = $1 AND type = $2',
     [req.params.id, 'file']
   );
+  const academicResources = await pool.query(
+    `SELECT r.storage_object_path
+     FROM content_resources r
+     JOIN course_contents c ON c.id = r.content_id
+     JOIN course_units u ON u.id = c.unit_id
+     JOIN course_modules m ON m.id = u.module_id
+     WHERE m.course_id = $1`,
+    [req.params.id]
+  );
 
   await pool.query('DELETE FROM courses WHERE id = $1', [req.params.id]);
 
   for (const material of materials.rows) {
     deleteMaterialFile(material.file_object_path).catch(() => {});
+  }
+  for (const resource of academicResources.rows) {
+    deleteMaterialFile(resource.storage_object_path).catch(() => {});
   }
 
   await logActivity(req.user, 'cursos', 'Curso eliminado', '"' + existing.rows[0].title + '" y sus materiales');
@@ -291,9 +324,14 @@ router.get('/users', async (req, res) => {
 
   const result = await pool.query(
     `SELECT u.id, u.name, u.email, u.goal, u.role, u.created_at,
-            COUNT(e.id)::int AS enrollments_count
+            COUNT(e.id)::int AS enrollments_count,
+            COALESCE(
+              ARRAY_AGG(DISTINCT c.title ORDER BY c.title) FILTER (WHERE c.id IS NOT NULL),
+              ARRAY[]::text[]
+            ) AS enrolled_courses
      FROM users u
      LEFT JOIN enrollments e ON e.user_id = u.id
+     LEFT JOIN courses c ON c.id = e.course_id
      ${whereClause}
      GROUP BY u.id
      ORDER BY u.created_at DESC, u.id DESC`,
@@ -327,7 +365,7 @@ router.put('/users/:id', async (req, res) => {
     return;
   }
 
-  if (['student', 'admin'].includes(role) === false) {
+  if (['student', 'coordinator', 'admin'].includes(role) === false) {
     res.status(400).json({ error: 'Rol inválido.' });
     return;
   }

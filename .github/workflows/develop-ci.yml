@@ -74,5 +74,5 @@ jobs:
           MIGRATION_COUNT=$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM schema_migrations' | tr -d '[:space:]')
           echo "Módulos migrados: $MODULE_COUNT; migraciones registradas: $MIGRATION_COUNT"
           test "$MODULE_COUNT" = "2"
-          test "$MIGRATION_COUNT" = "1"
+          test "$MIGRATION_COUNT" = "3"
         working-directory: backend

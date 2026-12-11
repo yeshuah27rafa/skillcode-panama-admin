@@ -46,6 +46,10 @@ CROSS JOIN LATERAL jsonb_array_elements_text(
   CASE WHEN jsonb_typeof(c.syllabus) = 'array' THEN c.syllabus ELSE '[]'::jsonb END
 ) WITH ORDINALITY AS item(title, ordinality)
 WHERE length(trim(item.title)) > 0
+  -- Si la versión anterior ya convirtió el temario en módulos, no los dupliques.
+  AND NOT EXISTS (
+    SELECT 1 FROM course_modules existing WHERE existing.course_id = c.id
+  )
 ON CONFLICT (course_id, legacy_syllabus_index) DO NOTHING;
 
 UPDATE courses SET academic_structure_initialized = TRUE;

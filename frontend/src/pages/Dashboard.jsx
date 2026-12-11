@@ -13,6 +13,7 @@ export default function Dashboard() {
   const [library, setLibrary] = useState([]);
   const [notes, setNotes] = useState({});
   const [libraryMessage, setLibraryMessage] = useState('');
+  const [showAllEnrollments, setShowAllEnrollments] = useState(false);
 
   useEffect(() => {
     api.getMyEnrollments().then((data) => setEnrollments(data.enrollments)).catch(() => setEnrollments([]));
@@ -25,6 +26,7 @@ export default function Dashboard() {
   const favoriteItems = library.filter((item) => item.is_favorite);
   const savedItems = library.filter((item) => item.is_saved);
   const noteOnlyItems = library.filter((item) => !item.is_favorite && !item.is_saved && item.note);
+  const displayedEnrollments = showAllEnrollments ? (enrollments || []) : (enrollments || []).slice(0, 4);
 
   function renderLibraryRow(title, description, items, tagLabel, tagClass) {
     return (
@@ -96,7 +98,7 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="dash-grid">
-            {enrollments.map((item) => (
+            {displayedEnrollments.map((item) => (
               <div className="enrollment-card" key={item.enrollmentId}>
                 <span className="tag tag--brand">{item.course.category}</span>
                 <h3 className="enrollment-card__title">{item.course.title}</h3>
@@ -118,6 +120,13 @@ export default function Dashboard() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {enrollments !== null && enrollments.length > 4 && (
+          <div className="load-more">
+            <button type="button" className="btn btn-outline" onClick={() => setShowAllEnrollments((value) => !value)}>
+              {showAllEnrollments ? 'Mostrar menos cursos' : 'Ver más cursos (' + (enrollments.length - 4) + ')'}
+            </button>
           </div>
         )}
 

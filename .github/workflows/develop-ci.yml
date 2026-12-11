@@ -142,6 +142,6 @@ jobs:
           echo "Módulos: $MODULE_COUNT; módulos heredados: $LEGACY_MODULE_COUNT; migraciones: $MIGRATION_COUNT"
           test "$MODULE_COUNT" = "3"
           test "$LEGACY_MODULE_COUNT" = "2"
-          test "$MIGRATION_COUNT" = "3"
+          test "$MIGRATION_COUNT" = "4"
           test "$STORAGE_PATH" = "legacy/material.pdf"
         working-directory: backend

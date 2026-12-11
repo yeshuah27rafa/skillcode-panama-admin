@@ -324,9 +324,14 @@ router.get('/users', async (req, res) => {
 
   const result = await pool.query(
     `SELECT u.id, u.name, u.email, u.goal, u.role, u.created_at,
-            COUNT(e.id)::int AS enrollments_count
+            COUNT(e.id)::int AS enrollments_count,
+            COALESCE(
+              ARRAY_AGG(DISTINCT c.title ORDER BY c.title) FILTER (WHERE c.id IS NOT NULL),
+              ARRAY[]::text[]
+            ) AS enrolled_courses
      FROM users u
      LEFT JOIN enrollments e ON e.user_id = u.id
+     LEFT JOIN courses c ON c.id = e.course_id
      ${whereClause}
      GROUP BY u.id
      ORDER BY u.created_at DESC, u.id DESC`,

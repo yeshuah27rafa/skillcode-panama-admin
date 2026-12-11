@@ -6,6 +6,7 @@ export default function CoordinatorDashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [courseSearch, setCourseSearch] = useState('');
   const [showAllCourses, setShowAllCourses] = useState(false);
   const [showAllEnrollments, setShowAllEnrollments] = useState(false);
 
@@ -24,7 +25,10 @@ export default function CoordinatorDashboard() {
     );
   }, [data, search]);
 
-  const displayedCourses = showAllCourses ? (data?.courses || []) : (data?.courses || []).slice(0, 4);
+  const filteredCourses = (data?.courses || []).filter((course) =>
+    course.title.toLowerCase().includes(courseSearch.trim().toLowerCase())
+  );
+  const displayedCourses = showAllCourses ? filteredCourses : filteredCourses.slice(0, 4);
   const displayedEnrollments = search.trim() || showAllEnrollments ? visible : visible.slice(0, 2);
 
   return (
@@ -52,6 +56,16 @@ export default function CoordinatorDashboard() {
               <span className="eyebrow">Rendimiento por curso</span>
               <h2 className="section-title">Resumen académico</h2>
             </div>
+            <div className="admin-toolbar">
+              <input
+                className="admin-toolbar__search"
+                type="search"
+                placeholder="Buscar curso por nombre..."
+                value={courseSearch}
+                onChange={(event) => { setCourseSearch(event.target.value); setShowAllCourses(false); }}
+                aria-label="Buscar cursos del resumen académico"
+              />
+            </div>
             <div className="dash-grid" style={{ marginBottom: 'var(--sp-5)' }}>
               {displayedCourses.map((course) => (
                 <article className="enrollment-card" key={course.id}>
@@ -68,10 +82,13 @@ export default function CoordinatorDashboard() {
                 </article>
               ))}
             </div>
-            {data.courses.length > 4 && (
+            {displayedCourses.length === 0 && (
+              <div className="empty-state"><div className="empty-state__title">Sin cursos</div><p>No hay cursos que coincidan con la búsqueda.</p></div>
+            )}
+            {filteredCourses.length > 4 && (
               <div className="load-more">
                 <button type="button" className="btn btn-outline" onClick={() => setShowAllCourses((value) => !value)}>
-                  {showAllCourses ? 'Mostrar menos cursos' : 'Ver más cursos (' + (data.courses.length - 4) + ')'}
+                  {showAllCourses ? 'Mostrar menos cursos' : 'Ver más cursos (' + (filteredCourses.length - 4) + ')'}
                 </button>
               </div>
             )}

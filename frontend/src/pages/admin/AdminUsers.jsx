@@ -20,6 +20,7 @@ export default function AdminUsers() {
 
   const [users, setUsers] = useState(null);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -44,6 +45,8 @@ export default function AdminUsers() {
       clearTimeout(timer);
     };
   }, [search]);
+
+  const filteredUsers = (users || []).filter((user) => roleFilter === 'all' || user.role === roleFilter);
 
   function reloadUsers() {
     api.adminGetUsers(search.trim()).then((data) => setUsers(data.users)).catch((err) => setError(err.message));
@@ -138,12 +141,12 @@ export default function AdminUsers() {
             <span className="eyebrow">Panel admin</span>
             <h1 className="section-title" style={{ marginBottom: '0.2rem' }}>Usuarios</h1>
             <p className="dash-greeting">
-              Cuentas registradas{users !== null ? ' (' + users.length + ')' : ''}. Edita sus datos, cambia contraseñas o elimina cuentas.
+              Cuentas registradas{users !== null ? ' (' + filteredUsers.length + ')' : ''}. Filtra por tipo de cuenta y gestiona sus datos.
             </p>
           </div>
         </div>
 
-        <div className="admin-toolbar">
+        <div className="admin-toolbar admin-users-toolbar">
           <input
             type="search"
             className="admin-toolbar__search"
@@ -151,6 +154,12 @@ export default function AdminUsers() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <select className="admin-users-toolbar__role" aria-label="Filtrar usuarios por rol" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+            <option value="all">Todos los roles</option>
+            <option value="student">Solo estudiantes</option>
+            <option value="coordinator">Solo coordinadores</option>
+            <option value="admin">Solo administradores</option>
+          </select>
         </div>
 
         {error !== '' && <p className="form-error">{error}</p>}
@@ -158,14 +167,14 @@ export default function AdminUsers() {
 
         {users === null ? (
           <p className="loading-dots">cargando usuarios...</p>
-        ) : users.length === 0 ? (
+        ) : filteredUsers.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state__title">Sin resultados</div>
-            <p>No hay cuentas que coincidan con la búsqueda.</p>
+            <p>No hay cuentas que coincidan con los filtros seleccionados.</p>
           </div>
         ) : (
           <div className="admin-table">
-            {users.map((user) => {
+            {filteredUsers.map((user) => {
               const isSelf = currentUser !== null && currentUser.id === user.id;
               const isPanelOpen = openPanel !== null && openPanel.id === user.id;
 

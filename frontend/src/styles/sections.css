@@ -450,7 +450,7 @@
 .library-carousel {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(260px, 320px);
+  grid-auto-columns: minmax(360px, 420px);
   gap: var(--sp-3);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -463,5 +463,12 @@
 .library-card__notes textarea { width: 100%; resize: vertical; }
 .library-card .admin-row__actions { margin-top: auto; padding-top: var(--sp-2); }
 @media (max-width: 640px) {
-  .library-carousel { grid-auto-columns: minmax(82%, 300px); }
+  .library-carousel { grid-auto-columns: minmax(88%, 360px); }
 }
+
+
+/* ---- Administración: filtro de usuarios por rol ---- */
+.admin-users-toolbar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.admin-users-toolbar__role { width: 100%; max-width: 240px; padding: 0.75rem var(--sp-2); border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 0.95rem; }
+.admin-users-toolbar__role:focus { outline: none; border-color: var(--brand); }
+@media (max-width: 640px) { .admin-users-toolbar__role { max-width: none; } }

@@ -16,6 +16,10 @@ import studentRoutes from './routes/student.js';
 import coordinatorRoutes from './routes/coordinator.js';
 import { checkStorage } from './storage.js';
 
+// Asegura que las migraciones académicas estén aplicadas antes de servir rutas.
+// Esto también cubre Render Production, cuyo start command es `node server.js`.
+await import('./migrate.js');
+
 const app = express();
 const PORT = process.env.PORT || 4000;
 

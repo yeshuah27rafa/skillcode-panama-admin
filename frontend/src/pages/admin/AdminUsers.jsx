@@ -189,8 +189,13 @@ export default function AdminUsers() {
                       <h3 className="admin-row__title">{user.name}</h3>
                       <span className="admin-row__meta">{user.email}</span>
                       <span className="admin-row__meta">
-                        Registro: {formatDate(user.created_at)} · {user.enrollments_count} {user.enrollments_count === 1 ? 'curso' : 'cursos'}
+                        Registro: {formatDate(user.created_at)}
                         {user.goal ? ' · Objetivo: ' + user.goal : ''}
+                      </span>
+                      {user.role === 'student' && (
+                        <span className="admin-row__meta">
+                          Cursos inscritos: {user.enrolled_courses?.length ? user.enrolled_courses.join(' · ') : 'Ninguno'}
+                        </span>
                       </span>
                     </div>
                     <div className="admin-row__actions">

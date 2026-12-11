@@ -20,6 +20,59 @@ router.get('/courses', async (req, res) => {
   res.json({ courses: result.rows });
 });
 
+router.get('/courses/:courseId/students', async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  if (!Number.isInteger(courseId) || courseId <= 0) {
+    res.status(400).json({ error: 'Curso inválido.' });
+    return;
+  }
+
+  const scopeId = req.user.role === 'admin' ? null : req.user.id;
+  const courseResult = await pool.query(
+    'SELECT id, title FROM courses WHERE id = $1 AND ($2::int IS NULL OR coordinator_id = $2)',
+    [courseId, scopeId]
+  );
+  if (courseResult.rows.length === 0) {
+    res.status(404).json({ error: 'Curso no encontrado o fuera de tu alcance.' });
+    return;
+  }
+
+  const search = String(req.query.q || '').trim().slice(0, 120);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const parsedOffset = Number.parseInt(req.query.offset, 10);
+  const limit = Number.isInteger(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 25;
+  const offset = Number.isInteger(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
+
+  const [countResult, studentsResult] = await Promise.all([
+    pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM enrollments e
+       JOIN users u ON u.id = e.user_id
+       WHERE e.course_id = $1
+         AND ($2 = '' OR u.name ILIKE '%' || $2 || '%' OR u.email ILIKE '%' || $2 || '%')`,
+      [courseId, search]
+    ),
+    pool.query(
+      `SELECT e.id AS enrollment_id, e.progress, e.status, e.enrolled_at,
+              u.id AS student_id, u.name AS student_name, u.email AS student_email
+       FROM enrollments e
+       JOIN users u ON u.id = e.user_id
+       WHERE e.course_id = $1
+         AND ($2 = '' OR u.name ILIKE '%' || $2 || '%' OR u.email ILIKE '%' || $2 || '%')
+       ORDER BY u.name ASC, e.enrolled_at DESC
+       LIMIT $3 OFFSET $4`,
+      [courseId, search, limit, offset]
+    )
+  ]);
+
+  const total = countResult.rows[0].total;
+  res.json({
+    course: courseResult.rows[0],
+    students: studentsResult.rows,
+    pagination: { total, limit, offset, hasMore: offset + studentsResult.rows.length < total }
+  });
+});
+
 router.get('/overview', async (req, res) => {
   const scopeId = req.user.role === 'admin' ? null : req.user.id;
   const [stats, enrollments, courses] = await Promise.all([

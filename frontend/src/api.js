@@ -36,6 +36,7 @@ export const api = {
   deleteStudentLibraryItem: (courseId) => request('/student/library/' + courseId, { method: 'DELETE' }),
   getCoordinatorOverview: () => request('/coordinator/overview'),
   getCoordinatorCourses: () => request('/coordinator/courses'),
+  getCoordinatorCourseStudents: (courseId, { search = '', limit = 25, offset = 0 } = {}) => request('/coordinator/courses/' + courseId + '/students?q=' + encodeURIComponent(search) + '&limit=' + limit + '&offset=' + offset),
 
   getCourses: (category) => request('/courses' + (category && category !== 'Todas' ? '?category=' + encodeURIComponent(category) : '')),
   getCategories: () => request('/courses/categories'),

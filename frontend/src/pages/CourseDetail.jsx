@@ -18,6 +18,7 @@ export default function CourseDetail() {
   const [modules, setModules] = useState([]);
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isEnrolling, setIsEnrolling] = useState(false);
+  const [isEnrolled, setIsEnrolled] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
@@ -32,12 +33,18 @@ export default function CourseDetail() {
   useEffect(() => {
     setIsFavorite(false);
     setIsSaved(false);
-    if (user === null || !course || course === false) return;
+    if (user === null || !course || course === false) {
+      setIsEnrolled(false);
+      return;
+    }
     api.getStudentLibrary().then((data) => {
       const item = data.items.find((entry) => entry.course_id === course.id);
       setIsFavorite(Boolean(item?.is_favorite));
       setIsSaved(Boolean(item?.is_saved));
     }).catch(() => {});
+    api.getMyEnrollments().then((data) => {
+      setIsEnrolled(data.enrollments.some((entry) => entry.course.id === course.id));
+    }).catch(() => setIsEnrolled(false));
   }, [user, course]);
 
   async function updateLibrary(patch) {
@@ -70,6 +77,7 @@ export default function CourseDetail() {
 
     try {
       await api.enroll(course.id);
+      setIsEnrolled(true);
       setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes verlo en tu panel "Mis cursos".' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
@@ -230,9 +238,9 @@ export default function CourseDetail() {
               className="btn btn-primary btn-block"
               style={{ marginTop: 'var(--sp-3)' }}
               onClick={handleEnroll}
-              disabled={isEnrolling || status.type === 'success'}
+              disabled={isEnrolling || isEnrolled}
             >
-              {user === null ? 'Inicia sesión para inscribirte' : isEnrolling ? 'Inscribiendo...' : 'Inscribirme'}
+              {user === null ? 'Inicia sesión para inscribirte' : isEnrolled ? 'Ya estás inscrito' : isEnrolling ? 'Inscribiendo...' : 'Inscribirme'}
             </button>
           </aside>
         </div>

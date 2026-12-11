@@ -55,7 +55,10 @@ export default function CoordinatorDashboard() {
                   <div className="progress-label"><span>Progreso promedio</span><strong>{course.average_progress}%</strong></div>
                   <div className="progress-track"><div className="progress-fill" style={{ width: course.average_progress + '%' }} /></div>
                   <div style={{ marginTop: '1rem' }}>
-                    <Link to={'/coordinacion/cursos/' + course.id + '/estructura'} className="btn btn-outline">Gestionar contenido</Link>
+                    <div className="admin-row__actions">
+                      <Link to={'/coordinacion/cursos/' + course.id + '/estudiantes'} className="btn btn-primary">Ver estudiantes</Link>
+                      <Link to={'/coordinacion/cursos/' + course.id + '/estructura'} className="btn btn-outline">Gestionar contenido</Link>
+                    </div>
                   </div>
                 </article>
               ))}

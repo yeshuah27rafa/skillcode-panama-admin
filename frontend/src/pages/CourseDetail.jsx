@@ -226,9 +226,15 @@ export default function CourseDetail() {
               <span className="enroll-card__value">{course.category}</span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginTop: 'var(--sp-3)' }}>
-              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isFavorite: !isFavorite })}>{isFavorite ? '★ En favoritos' : '☆ Añadir favorito'}</button>
-              <button type="button" className="btn btn-outline btn-block" disabled={isSavingLibrary} onClick={() => updateLibrary({ isSaved: !isSaved })}>{isSaved ? '✓ Guardado' : 'Guardar curso'}</button>
+            <div className="course-library-actions" aria-label="Guardar este curso en tu biblioteca">
+              <button type="button" className={'course-library-action' + (isFavorite ? ' is-active' : '')} aria-pressed={isFavorite} aria-label={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'} disabled={isSavingLibrary} onClick={() => updateLibrary({ isFavorite: !isFavorite })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 4.1-8.8 10.1-8.8 10.1S3.2 12.8 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg>
+                <span>{isFavorite ? 'En favoritos' : 'Favorito'}</span>
+              </button>
+              <button type="button" className={'course-library-action' + (isSaved ? ' is-active' : '')} aria-pressed={isSaved} aria-label={isSaved ? 'Quitar de guardados' : 'Guardar curso'} disabled={isSavingLibrary} onClick={() => updateLibrary({ isSaved: !isSaved })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-3.8-6 3.8v-17Z"/></svg>
+                <span>{isSaved ? 'Guardado' : 'Guardar'}</span>
+              </button>
             </div>
             {status.type === 'success' && <p className="form-success" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}
             {status.type === 'error' && <p className="form-error" style={{ marginTop: 'var(--sp-3)' }}>{status.message}</p>}

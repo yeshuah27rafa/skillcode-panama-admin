@@ -26,8 +26,8 @@ export default function Footer() {
 
           <div className="footer__col">
             <span className="footer__col-title">Contacto</span>
-            <a href="mailto:yeshuah27rafa@gmail.com">yeshuah27rafa@gmail.com</a>
-            <a href="https://wa.me/50766157132" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="mailto:skillcodepanama@gmail.com">skillcodepanama@gmail.com</a>
+            <a href="https://wa.me/50766157132" target="_blank" rel="noopener noreferrer">+507 6615-7132</a>
             <a href="https://linkedin.com/in/yeshuah-navarro-120020394" target="_blank" rel="noopener noreferrer">LinkedIn</a>
           </div>
         </div>

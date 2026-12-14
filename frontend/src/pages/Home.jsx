@@ -3,13 +3,22 @@
 // ============================================================
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import NotebookCard from '../components/NotebookCard.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 
 export default function Home() {
   const [featured, setFeatured] = useState([]);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!location.state?.homeRefresh) return undefined;
+    setIsRefreshing(true);
+    const timeout = window.setTimeout(() => setIsRefreshing(false), 520);
+    return () => window.clearTimeout(timeout);
+  }, [location.state?.homeRefresh]);
 
   useEffect(() => {
     api.getCourses().then((data) => setFeatured(data.courses.slice(0, 3))).catch(() => {});
@@ -17,7 +26,7 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
+      <section className={`hero${isRefreshing ? ' hero--refreshing' : ''}`} aria-busy={isRefreshing}>
         <div className="container hero__inner">
           <div>
             <span className="hero__eyebrow">

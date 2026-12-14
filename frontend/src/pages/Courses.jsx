@@ -12,6 +12,7 @@ export default function Courses() {
   const [activeCategory, setActiveCategory] = useState('Todas');
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [displayLimit, setDisplayLimit] = useState(3);
 
   useEffect(() => {
     api.getCategories().then((data) => setCategories(data.categories)).catch(() => {});
@@ -20,15 +21,16 @@ export default function Courses() {
   useEffect(() => {
     setIsLoading(true);
     api.getCourses(activeCategory)
-      .then((data) => setCourses(data.courses))
+      .then((data) => { setCourses(data.courses); setDisplayLimit(3); })
       .catch(() => {})
       .finally(() => setIsLoading(false));
   }, [activeCategory]);
 
   const visibleCourses = courses.filter((course) =>
-    course.title.toLowerCase().includes(search.toLowerCase()) ||
-    course.summary.toLowerCase().includes(search.toLowerCase())
+    (course.title || '').toLowerCase().includes(search.toLowerCase()) ||
+    (course.summary || '').toLowerCase().includes(search.toLowerCase())
   );
+  const displayedCourses = visibleCourses.slice(0, displayLimit);
 
   return (
     <section className="page-section">
@@ -60,14 +62,19 @@ export default function Courses() {
             ))}
           </div>
 
+          <div className="catalog__scroll-hint" aria-hidden="true">
+            <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
+          </div>
+
           <input
             type="search"
             className="catalog__search"
             placeholder="Buscar un curso..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setDisplayLimit(3); }}
           />
         </div>
+
 
         {isLoading ? (
           <p className="loading-dots">cargando catálogo...</p>
@@ -78,7 +85,32 @@ export default function Courses() {
           </div>
         ) : (
           <div className="course-grid">
-            {visibleCourses.map((course) => <CourseCard key={course.id} course={course} />)}
+            {displayedCourses.map((course) => <CourseCard key={course.id} course={course} />)}
+          </div>
+        )}
+        {!isLoading && visibleCourses.length > 3 && (
+          <div className="catalog__load-more">
+            <div className="catalog__load-more-actions">
+              {displayLimit < visibleCourses.length && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setDisplayLimit((limit) => Math.min(limit + 3, visibleCourses.length))}
+                >
+                  Ver más cursos
+                </button>
+              )}
+              {displayLimit > 3 && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setDisplayLimit((limit) => Math.max(3, limit - 3))}
+                >
+                  Ver menos cursos
+                </button>
+              )}
+            </div>
+            <span>{Math.min(displayLimit, visibleCourses.length)} de {visibleCourses.length} cursos</span>
           </div>
         )}
       </div>

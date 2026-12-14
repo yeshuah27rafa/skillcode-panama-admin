@@ -61,6 +61,13 @@ export default function Navbar() {
     };
   }, [isOpen]);
 
+  function handleHomeClick(event) {
+    event.preventDefault();
+    setIsOpen(false);
+    navigate('/', { state: { homeRefresh: Date.now() } });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function handleLogout() {
     logout();
     setIsOpen(false);
@@ -74,7 +81,7 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="container navbar__inner">
-        <NavLink to="/" className="navbar__logo" aria-label="SkillCode Panamá - Inicio" title="Ir al inicio">
+        <NavLink to="/" onClick={handleHomeClick} className="navbar__logo" aria-label="SkillCode Panamá - Inicio" title="Ir al inicio">
           <svg className="navbar__home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
           </svg>

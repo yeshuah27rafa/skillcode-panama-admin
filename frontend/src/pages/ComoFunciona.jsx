@@ -21,12 +21,12 @@ export default function ComoFunciona() {
               <h3 className="step__title">Elige tu curso</h3>
               <p className="step__desc">Filtra por área —programación, matemáticas, blandas o profesionales— y elige el nivel que corresponde a tu punto de partida.</p>
             </article>
-            <article className="step-card">
+            <article className="step">
               <div className="step__num">02</div>
               <h3 className="step__title">Aprende a tu ritmo</h3>
               <p className="step__desc">Cada curso está pensado como una progresión clara de módulos, con ejemplos aplicados en lugar de teoría suelta.</p>
             </article>
-            <article className="step-card">
+            <article className="step">
               <div className="step__num">03</div>
               <h3 className="step__title">Recibe seguimiento</h3>
               <p className="step__desc">Hoy, ese seguimiento lo doy yo directamente. Es el punto de partida de las mentorías personalizadas que vienen después.</p>

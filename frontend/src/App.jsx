@@ -16,6 +16,7 @@ import SobreMi from './pages/SobreMi.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Library from './pages/Library.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 import AdminCourses from './pages/admin/AdminCourses.jsx';
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/ingresar" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/biblioteca" element={<ProtectedRoute><Library /></ProtectedRoute>} />
           <Route path="/coordinacion" element={<CoordinatorRoute><CoordinatorDashboard /></CoordinatorRoute>} />
           <Route path="/coordinacion/cursos/:id/estudiantes" element={<CoordinatorRoute><CoordinatorCourseStudents /></CoordinatorRoute>} />
           <Route path="/coordinacion/cursos/:id/estructura" element={<CoordinatorRoute><AdminAcademicStructure /></CoordinatorRoute>} />

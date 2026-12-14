@@ -85,7 +85,7 @@ export default function Dashboard() {
           <div>
             <span className="eyebrow">Tu espacio personal</span>
             <h2 className="section-title">Mi biblioteca</h2>
-            <p className="section-desc">Consulta tus favoritos, cursos guardados y notas privadas sin mezclarlos con tus inscripciones.</p>
+            <p className="section-desc">Consulta tus favoritos, cursos guardados y notas privadas.</p>
           </div>
           <div className="dashboard-library-entry__bottom">
             <span className="dashboard-library-entry__count">{library.length} {library.length === 1 ? 'curso organizado' : 'cursos organizados'}</span>

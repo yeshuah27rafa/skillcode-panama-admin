@@ -4,6 +4,7 @@
 
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
+import ScrollToTop from './components/ScrollToTop.jsx';
 import Footer from './components/Footer.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
@@ -16,6 +17,7 @@ import SobreMi from './pages/SobreMi.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Library from './pages/Library.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 import AdminCourses from './pages/admin/AdminCourses.jsx';
@@ -31,6 +33,7 @@ import CoordinatorRoute from './components/CoordinatorRoute.jsx';
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Navbar />
       <main>
         <Routes>
@@ -42,6 +45,7 @@ export default function App() {
           <Route path="/ingresar" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/biblioteca" element={<Library />} />
           <Route path="/coordinacion" element={<CoordinatorRoute><CoordinatorDashboard /></CoordinatorRoute>} />
           <Route path="/coordinacion/cursos/:id/estudiantes" element={<CoordinatorRoute><CoordinatorCourseStudents /></CoordinatorRoute>} />
           <Route path="/coordinacion/cursos/:id/estructura" element={<CoordinatorRoute><AdminAcademicStructure /></CoordinatorRoute>} />

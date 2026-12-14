@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function Icon({ type, filled = false }) {
   if (type === 'heart') {
@@ -14,6 +15,7 @@ function Icon({ type, filled = false }) {
 }
 
 export default function Library() {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [items, setItems] = useState([]);
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -21,6 +23,11 @@ export default function Library() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
+    if (isAuthLoading || !user) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     api.getStudentLibrary()
       .then((data) => {
         setItems(data.items || []);
@@ -28,7 +35,7 @@ export default function Library() {
       })
       .catch((error) => setMessage(error.message || 'No pudimos cargar tu biblioteca.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user, isAuthLoading]);
 
   const favorites = useMemo(() => items.filter((item) => item.is_favorite), [items]);
   const saved = useMemo(() => items.filter((item) => item.is_saved), [items]);
@@ -134,13 +141,28 @@ export default function Library() {
           <div>
             <span className="eyebrow">Tu espacio personal</span>
             <h1 className="section-title">Mi biblioteca</h1>
-            <p className="section-desc">Reúne los cursos que te interesan y conserva tus notas privadas en un solo lugar.</p>
+            <p className="section-desc">Consulta tus favoritos, cursos guardados y notas privadas.</p>
           </div>
           <Link to="/cursos" className="btn btn-outline">Explorar cursos</Link>
         </div>
 
+        {!isAuthLoading && !user ? (
+          <div className="library-visitor-card">
+            <div className="library-visitor-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-3.8-6 3.8v-17Z" /></svg>
+            </div>
+            <div>
+              <h2>Tu biblioteca personal</h2>
+              <p>Inicia sesión para guardar cursos, marcar tus favoritos y mantener tus notas privadas en todos tus dispositivos.</p>
+              <div className="library-visitor-card__actions">
+                <Link to="/ingresar" state={{ from: '/biblioteca' }} className="btn btn-primary">Iniciar sesión</Link>
+                <Link to="/registro" state={{ from: '/biblioteca' }} className="btn btn-outline">Crear cuenta</Link>
+              </div>
+            </div>
+          </div>
+        ) : null}
         {message && <p className="form-error">{message}</p>}
-        {loading ? (
+        {user && (loading ? (
           <p className="loading-dots">cargando tu biblioteca...</p>
         ) : items.length === 0 ? (
           <div className="empty-state">
@@ -180,7 +202,7 @@ export default function Library() {
               </section>
             )}
           </>
-        )}
+        ) : null)}
       </div>
     </section>
   );

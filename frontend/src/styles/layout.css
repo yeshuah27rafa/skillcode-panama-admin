@@ -277,3 +277,16 @@
   .navbar__links > a { font-size: 0.78rem; }
   .navbar__auth .btn { padding-inline: 0.7rem; }
 }
+
+
+/* Evitar que el texto de navegación o el acceso a biblioteca se aplasten. */
+@media (min-width: 861px) {
+  .navbar__links > a,
+  .navbar__auth {
+    flex-shrink: 0;
+  }
+  .navbar__logo-name {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

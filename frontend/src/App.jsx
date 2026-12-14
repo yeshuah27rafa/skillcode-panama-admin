@@ -4,6 +4,7 @@
 
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
+import ScrollToTop from './components/ScrollToTop.jsx';
 import Footer from './components/Footer.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
@@ -32,6 +33,7 @@ import CoordinatorRoute from './components/CoordinatorRoute.jsx';
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Navbar />
       <main>
         <Routes>

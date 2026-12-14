@@ -69,6 +69,9 @@ export default function Library() {
           <div>
             <h2 className="library-section__title">{title}</h2>
             <p className="library-section__desc">{description}</p>
+            <p className="library-section__scroll-hint" aria-hidden="true">
+              desplaza aquí <span>→</span>
+            </p>
           </div>
           <span className="tag">{collection.length} {collection.length === 1 ? 'curso' : 'cursos'}</span>
         </div>

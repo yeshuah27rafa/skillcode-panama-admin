@@ -28,7 +28,8 @@
   gap: 0.3rem;
 }
 
-.navbar__logo span { color: var(--brand); }
+.navbar__logo-name { color: var(--ink); }
+.navbar__logo-name > span { color: var(--brand); }
 
 .navbar__links {
   display: flex;

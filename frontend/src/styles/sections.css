@@ -1527,3 +1527,10 @@
     margin-inline: 0;
   }
 }
+
+
+/* ---- Fase 1.5: título centrado en Sobre mí ---- */
+.about-copy .section-title {
+  text-align: center;
+  margin-inline: auto;
+}

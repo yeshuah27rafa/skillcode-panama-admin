@@ -2,7 +2,7 @@
 // components/Navbar.jsx
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -11,10 +11,22 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
 
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function closeOnOutsidePress(event) {
+      if (navRef.current?.contains(event.target) || toggleRef.current?.contains(event.target)) return;
+      setIsOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
+  }, [isOpen]);
 
   function handleLogout() {
     logout();
@@ -37,10 +49,10 @@ export default function Navbar() {
         </NavLink>
 
         <nav
+          ref={navRef}
           id="primary-navigation"
           className={'navbar__links' + (isOpen ? ' is-open' : '')}
           aria-label="Navegación principal"
-          onClick={(event) => event.stopPropagation()}
         >
           <NavLink to="/cursos" className={linkClass}>Cursos</NavLink>
           <NavLink to="/como-funciona" className={linkClass}>Cómo funciona</NavLink>
@@ -79,16 +91,8 @@ export default function Navbar() {
           </div>
         </nav>
 
-        {isOpen && (
-          <button
-            type="button"
-            className="navbar__mobile-backdrop"
-            aria-label="Cerrar menú"
-            onClick={() => setIsOpen(false)}
-          />
-        )}
-
         <button
+          ref={toggleRef}
           type="button"
           className={'navbar__toggle' + (isOpen ? ' is-open' : '')}
           aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}

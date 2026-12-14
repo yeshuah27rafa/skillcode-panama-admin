@@ -71,6 +71,10 @@ export default function Courses() {
           />
         </div>
 
+        <div className="catalog__scroll-hint" aria-hidden="true">
+          <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
+        </div>
+
         {isLoading ? (
           <p className="loading-dots">cargando catálogo...</p>
         ) : visibleCourses.length === 0 ? (

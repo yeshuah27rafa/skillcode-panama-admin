@@ -924,3 +924,88 @@
 @media (max-width: 420px) {
   .library-page-card__actions .btn { width: 100%; }
 }
+
+
+/* Catálogo: lista vertical y carga progresiva de tres cursos. */
+.course-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+.course-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(1rem, 2vw, 1.4rem);
+  min-height: 0;
+}
+.course-card__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.catalog__load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: var(--sp-4);
+}
+.catalog__load-more span {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* Página de biblioteca visible también para visitantes. */
+.library-visitor-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-3);
+  max-width: 760px;
+  margin: var(--sp-5) auto 0;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.library-visitor-card__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  color: var(--brand);
+  background: rgba(35, 112, 88, 0.09);
+}
+.library-visitor-card__icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.library-visitor-card h2 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+}
+.library-visitor-card p {
+  max-width: 560px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+.library-visitor-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: var(--sp-3);
+}
+@media (max-width: 520px) {
+  .library-visitor-card { grid-template-columns: minmax(0, 1fr); }
+  .library-visitor-card__actions { flex-direction: column; }
+  .library-visitor-card__actions .btn { width: 100%; }
+}

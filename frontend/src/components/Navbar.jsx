@@ -2,14 +2,19 @@
 // components/Navbar.jsx
 // ============================================================
 
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
 
   function handleLogout() {
     logout();
@@ -31,28 +36,39 @@ export default function Navbar() {
           <span className="navbar__logo-name">SkillCode<span>Panamá</span></span>
         </NavLink>
 
-        <nav className={'navbar__links' + (isOpen ? ' is-open' : '')}>
-          <NavLink to="/cursos" className={linkClass} onClick={() => setIsOpen(false)}>Cursos</NavLink>
-          <NavLink to="/como-funciona" className={linkClass} onClick={() => setIsOpen(false)}>Cómo funciona</NavLink>
-          <NavLink to="/sobre-mi" className={linkClass} onClick={() => setIsOpen(false)}>Sobre mí</NavLink>
+        <nav
+          id="primary-navigation"
+          className={'navbar__links' + (isOpen ? ' is-open' : '')}
+          aria-label="Navegación principal"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <NavLink to="/cursos" className={linkClass}>Cursos</NavLink>
+          <NavLink to="/como-funciona" className={linkClass}>Cómo funciona</NavLink>
+          <NavLink to="/sobre-mi" className={linkClass}>Sobre mí</NavLink>
 
           {user !== null && (
-            <NavLink to="/dashboard" className={linkClass} onClick={() => setIsOpen(false)}>Mis cursos</NavLink>
+            <>
+              <NavLink to="/dashboard" className={linkClass}>Mis cursos</NavLink>
+              <NavLink to="/biblioteca" className={'navbar__library-link ' + linkClass({ isActive: location.pathname === '/biblioteca' })} aria-label="Mi biblioteca">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.75A2.75 2.75 0 0 1 8.75 2H20v17H8.75A2.75 2.75 0 0 0 6 21.75v-17Z"/><path d="M6 5H4v17h14"/></svg>
+                <span>Mi biblioteca</span>
+              </NavLink>
+            </>
           )}
 
           {user !== null && ['admin', 'coordinator'].includes(user.role) && (
-            <NavLink to="/coordinacion" className={linkClass} onClick={() => setIsOpen(false)}>Coordinación</NavLink>
+            <NavLink to="/coordinacion" className={linkClass}>Coordinación</NavLink>
           )}
 
           {user !== null && user.role === 'admin' && (
-            <NavLink to="/admin" className={linkClass} onClick={() => setIsOpen(false)}>Panel admin</NavLink>
+            <NavLink to="/admin" className={linkClass}>Panel admin</NavLink>
           )}
 
           <div className="navbar__auth">
             {user === null ? (
               <>
-                <NavLink to="/ingresar" className="btn btn-outline" onClick={() => setIsOpen(false)}>Ingresar</NavLink>
-                <NavLink to="/registro" className="btn btn-soft-yellow" onClick={() => setIsOpen(false)}>Crear cuenta</NavLink>
+                <NavLink to="/ingresar" className="btn btn-outline">Ingresar</NavLink>
+                <NavLink to="/registro" className="btn btn-soft-yellow">Crear cuenta</NavLink>
               </>
             ) : (
               <>
@@ -66,7 +82,23 @@ export default function Navbar() {
           </div>
         </nav>
 
-        <button type="button" className="navbar__toggle" aria-label="Abrir menú" onClick={() => setIsOpen(!isOpen)}>
+        {isOpen && (
+          <button
+            type="button"
+            className="navbar__mobile-backdrop"
+            aria-label="Cerrar menú"
+            onClick={() => setIsOpen(false)}
+          />
+        )}
+
+        <button
+          type="button"
+          className={'navbar__toggle' + (isOpen ? ' is-open' : '')}
+          aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-controls="primary-navigation"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((open) => !open)}
+        >
           <span></span><span></span><span></span>
         </button>
       </div>

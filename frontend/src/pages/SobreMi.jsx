@@ -13,7 +13,7 @@ export default function SobreMi() {
           </div>
           <div className="about-notebook">
             <span className="about-notebook__eyebrow">Una idea que sigue creciendo</span>
-            <strong>Aprender.<br />Ordenar.<br /><em>Construir.</em></strong>
+            <strong>Aprender.<br />Practicar.<br /><em>Dominar.</em></strong>
             <div className="about-notebook__rule"></div>
             <div className="about-notebook__topics">
               <span>01 / Programación</span>

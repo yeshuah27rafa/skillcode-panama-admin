@@ -29,8 +29,8 @@ export default function ScrollToTop() {
       }
     }
 
-    document.addEventListener('click', handleSameRouteNavigation);
-    return () => document.removeEventListener('click', handleSameRouteNavigation);
+    document.addEventListener('click', handleSameRouteNavigation, true);
+    return () => document.removeEventListener('click', handleSameRouteNavigation, true);
   }, []);
 
   return null;

@@ -1534,3 +1534,47 @@
   text-align: center;
   margin-inline: auto;
 }
+
+/* ---- Guía de desplazamiento en Favoritos y Guardados ---- */
+.library-section__scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+.library-section__scroll-hint span {
+  color: var(--brand);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1;
+  animation: catalog-hint-nudge 1.35s ease-in-out infinite;
+}
+@media (max-width: 720px) {
+  .library-section__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .library-section__head > div { grid-column: 1; grid-row: 1; }
+  .library-section__head > .tag { grid-column: 2; grid-row: 1; }
+  .library-section__scroll-hint {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0.15rem;
+  }
+}
+@media (max-width: 420px) {
+  .library-section__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex-direction: initial;
+    gap: 0.5rem;
+  }
+}
+

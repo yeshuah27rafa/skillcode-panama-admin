@@ -550,3 +550,166 @@
 
   .pillar:last-child { grid-column: auto; }
 }
+
+
+/* ---- Alineación estable de la biblioteca y cursos del estudiante ---- */
+.dash-grid {
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+
+.dashboard-course-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+.dashboard-course-card__title,
+.library-card__title {
+  line-height: 1.3;
+  min-height: 2.6em;
+  max-height: 2.6em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-course-card__meta,
+.library-card__meta {
+  line-height: 1.35;
+  min-height: 1.35em;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-course-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: var(--sp-2);
+}
+
+.dashboard-course-card__actions .btn {
+  min-height: 2.6rem;
+}
+
+.library-section__head {
+  align-items: center;
+}
+
+.library-section__head > div {
+  min-width: 0;
+}
+
+.library-section__title,
+.library-section__desc {
+  overflow-wrap: anywhere;
+}
+
+.library-section__desc {
+  max-width: 60ch;
+}
+
+.library-section--notes {
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding-top: clamp(0.5rem, 1.5vw, 1rem);
+  border-top: 1px solid var(--rule);
+}
+
+.library-carousel {
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+
+.library-card {
+  height: 100%;
+  min-width: 0;
+  padding: clamp(1rem, 1.6vw, 1.25rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.library-card__title {
+  margin-top: 0.65rem;
+  margin-bottom: 0.25rem;
+}
+
+.library-card__meta {
+  min-height: 2.7em;
+  max-height: 2.7em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.library-card__notes {
+  margin-top: var(--sp-2);
+}
+
+.library-card__notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 5.25rem;
+  line-height: 1.45;
+}
+
+.library-card .admin-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: var(--sp-3);
+}
+
+.library-card .admin-row__actions .btn {
+  min-height: 2.6rem;
+}
+
+@media (min-width: 1200px) {
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 1.6vw, 1.5rem);
+  }
+
+  .library-carousel {
+    grid-auto-columns: minmax(360px, 420px);
+    gap: clamp(1rem, 1.6vw, 1.5rem);
+  }
+}
+
+@media (max-width: 720px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-course-card__actions .btn,
+  .library-card .admin-row__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .library-section__head {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .library-section__head {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .library-card .admin-row__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .library-card .admin-row__actions .btn {
+    width: 100%;
+  }
+}

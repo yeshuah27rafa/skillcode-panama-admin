@@ -30,7 +30,7 @@ export default function Dashboard() {
 
   function renderLibraryRow(title, description, items, tagLabel, tagClass) {
     return (
-      <section className="library-section">
+      <section className={'library-section' + (title === 'Solo con notas' ? ' library-section--notes' : '')}>
         <div className="library-section__head">
           <div>
             <h3 className="library-section__title">{title}</h3>
@@ -45,8 +45,8 @@ export default function Dashboard() {
             {items.map((item) => (
               <article className="enrollment-card library-card" key={item.course_id}>
                 <div className="admin-row__tags"><span className={'tag ' + tagClass}>{tagLabel}</span></div>
-                <h3 className="enrollment-card__title">{item.title}</h3>
-                <p className="enrollment-card__meta">{item.category} · {item.level}</p>
+                <h3 className="enrollment-card__title library-card__title">{item.title}</h3>
+                <p className="enrollment-card__meta library-card__meta">{item.category} · {item.level}</p>
                 <label className="field library-card__notes">
                   <span>Mis notas privadas</span>
                   <textarea rows="2" maxLength="10000" value={notes[item.course_id] ?? item.note ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [item.course_id]: event.target.value }))} placeholder="Ideas, dudas o recordatorios sobre este curso..." />
@@ -99,10 +99,10 @@ export default function Dashboard() {
         ) : (
           <div className="dash-grid">
             {displayedEnrollments.map((item) => (
-              <div className="enrollment-card" key={item.enrollmentId}>
+              <div className="enrollment-card dashboard-course-card" key={item.enrollmentId}>
                 <span className="tag tag--brand">{item.course.category}</span>
-                <h3 className="enrollment-card__title">{item.course.title}</h3>
-                <div className="enrollment-card__meta">{item.course.durationHours} h · {item.course.level}</div>
+                <h3 className="enrollment-card__title dashboard-course-card__title">{item.course.title}</h3>
+                <div className="enrollment-card__meta dashboard-course-card__meta">{item.course.durationHours} h · {item.course.level}</div>
 
                 <div className="progress-label">
                   <span>Progreso</span>
@@ -112,7 +112,7 @@ export default function Dashboard() {
                   <div className="progress-fill" style={{ width: item.progress + '%' }}></div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'var(--sp-2)' }}>
+                <div className="dashboard-course-card__actions">
                   <button type="button" className="btn btn-outline btn-sm-like" onClick={() => handleProgress(item.enrollmentId, Math.min(item.progress + 25, 100))}>
                     + Avanzar módulo
                   </button>

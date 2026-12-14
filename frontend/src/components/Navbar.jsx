@@ -24,8 +24,11 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="container navbar__inner">
-        <NavLink to="/" className="navbar__logo">
-          SkillCode<span>Panamá</span>
+        <NavLink to="/" className="navbar__logo" aria-label="SkillCode Panamá - Inicio" title="Ir al inicio">
+          <svg className="navbar__home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
+          </svg>
+          <span className="navbar__logo-name">SkillCode<span>Panamá</span></span>
         </NavLink>
 
         <nav className={'navbar__links' + (isOpen ? ' is-open' : '')}>

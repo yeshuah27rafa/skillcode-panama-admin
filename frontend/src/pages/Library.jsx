@@ -41,7 +41,11 @@ export default function Library() {
       const data = await api.updateStudentLibrary(courseId, patch);
       setItems((current) => {
         const exists = current.some((item) => item.course_id === courseId);
-        if (exists) return current.map((item) => item.course_id === courseId ? { ...item, ...data.item } : item);
+        if (exists) {
+          return current
+            .map((item) => item.course_id === courseId ? { ...item, ...data.item } : item)
+            .filter((item) => item.is_favorite || item.is_saved || item.note);
+        }
         return [...current, data.item];
       });
     } catch (error) {

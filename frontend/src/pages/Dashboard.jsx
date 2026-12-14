@@ -18,11 +18,7 @@ export default function Dashboard() {
     api.getStudentLibrary().then((data) => setLibrary(data.items || [])).catch(() => setLibrary([]));
   }, []);
 
-  const favoriteItems = library.filter((item) => item.is_favorite);
-  const savedItems = library.filter((item) => item.is_saved);
-  const noteOnlyItems = library.filter((item) => !item.is_favorite && !item.is_saved && item.note);
   const displayedEnrollments = showAllEnrollments ? (enrollments || []) : (enrollments || []).slice(0, 2);
-
 
   async function handleProgress(enrollmentId, nextProgress) {
     await api.updateProgress(enrollmentId, nextProgress).catch(() => {});

@@ -156,3 +156,22 @@
   .hero__actions, .hero__meta { justify-content: center; text-align: center; }
   .hero__text { margin-inline: auto; }
 }
+
+
+@media (max-width: 640px) {
+  .hero { padding: 2.75rem 0 2.25rem; }
+  .hero__inner { gap: 2rem; }
+  .hero__title {
+    font-size: clamp(2.25rem, 10vw, 3.1rem);
+    line-height: 1.06;
+    overflow-wrap: break-word;
+  }
+  .hero__text { font-size: 0.98rem; }
+  .hero__actions { gap: 0.65rem; }
+  .hero__actions .btn { flex: 1 1 9rem; }
+  .hero__meta { gap: clamp(1rem, 5vw, 2rem); }
+  .hero__meta-value { font-size: 1.3rem; }
+  .hero__meta-label { font-size: 0.66rem; }
+  .notebook__body { padding: 1.1rem; min-height: 220px; }
+  .notebook__snippet { font-size: clamp(0.68rem, 2.8vw, 0.85rem); }
+}

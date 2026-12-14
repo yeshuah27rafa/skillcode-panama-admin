@@ -13,6 +13,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const navRef = useRef(null);
   const toggleRef = useRef(null);
+  const pointerStartRef = useRef(null);
 
   useEffect(() => {
     setIsOpen(false);
@@ -20,12 +21,44 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!isOpen) return undefined;
-    function closeOnOutsidePress(event) {
-      if (navRef.current?.contains(event.target) || toggleRef.current?.contains(event.target)) return;
-      setIsOpen(false);
+
+    function handlePointerDown(event) {
+      if (navRef.current?.contains(event.target) || toggleRef.current?.contains(event.target)) {
+        pointerStartRef.current = null;
+        return;
+      }
+
+      pointerStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        pointerId: event.pointerId,
+      };
     }
-    document.addEventListener('pointerdown', closeOnOutsidePress);
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
+
+    function handlePointerUp(event) {
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start || start.pointerId !== event.pointerId) return;
+
+      const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+      const endedInside = navRef.current?.contains(event.target) || toggleRef.current?.contains(event.target);
+
+      // Un gesto de scroll no cierra el menú; un toque exterior sí.
+      if (distance < 10 && !endedInside) setIsOpen(false);
+    }
+
+    function clearPointerStart() {
+      pointerStartRef.current = null;
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('pointerup', handlePointerUp, true);
+    document.addEventListener('pointercancel', clearPointerStart, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('pointerup', handlePointerUp, true);
+      document.removeEventListener('pointercancel', clearPointerStart, true);
+    };
   }, [isOpen]);
 
   function handleLogout() {

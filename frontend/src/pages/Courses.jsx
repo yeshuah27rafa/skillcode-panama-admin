@@ -85,13 +85,26 @@ export default function Courses() {
         )}
         {!isLoading && visibleCourses.length > 3 && (
           <div className="catalog__load-more">
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => setDisplayLimit((limit) => limit >= visibleCourses.length ? 3 : limit + 3)}
-            >
-              {displayLimit >= visibleCourses.length ? 'Ver menos cursos' : 'Ver más cursos'}
-            </button>
+            <div className="catalog__load-more-actions">
+              {displayLimit < visibleCourses.length && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setDisplayLimit((limit) => Math.min(limit + 3, visibleCourses.length))}
+                >
+                  Ver más cursos
+                </button>
+              )}
+              {displayLimit > 3 && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setDisplayLimit((limit) => Math.max(3, limit - 3))}
+                >
+                  Ver menos cursos
+                </button>
+              )}
+            </div>
             <span>{Math.min(displayLimit, visibleCourses.length)} de {visibleCourses.length} cursos</span>
           </div>
         )}

@@ -290,3 +290,15 @@
     white-space: nowrap;
   }
 }
+
+
+/* Menú móvil: el panel no captura el desplazamiento de la página. */
+@media (max-width: 860px) {
+  .navbar__links.is-open {
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: auto;
+    touch-action: pan-y;
+  }
+}

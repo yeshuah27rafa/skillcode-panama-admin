@@ -1050,3 +1050,249 @@
   .library-visitor-card__actions { flex-direction: column; }
   .library-visitor-card__actions .btn { width: 100%; }
 }
+
+
+/* ---- Refinamiento visual: proceso y origen de SkillCode ---- */
+.steps--process {
+  align-items: stretch;
+  gap: clamp(0.85rem, 2vw, 1.4rem);
+}
+
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  padding: clamp(1.15rem, 2vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(35, 43, 35, 0.045);
+}
+
+.step-card .step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  margin-bottom: 1.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.85rem;
+  background: var(--paper-deep);
+  color: var(--brand);
+  opacity: 1;
+  font-size: 1.15rem;
+}
+
+.step-card .step__title {
+  margin-bottom: 0.55rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+}
+
+.step-card .step__desc {
+  margin: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.82fr) minmax(0, 1.18fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.about-visual {
+  position: sticky;
+  top: 7rem;
+  min-width: 0;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(190, 157, 88, 0.16), transparent 34%),
+    var(--paper-deep);
+}
+
+.about-visual__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-muted);
+}
+
+.about-visual__label,
+.about-visual__mark,
+.about-notebook__eyebrow,
+.about-notebook__topics {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.045em;
+}
+
+.about-visual__mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+
+.about-notebook {
+  margin-top: 1.25rem;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border: 1px solid rgba(45, 53, 44, 0.12);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 14px 30px rgba(35, 43, 35, 0.08);
+}
+
+.about-notebook__eyebrow {
+  display: block;
+  margin-bottom: 1.35rem;
+  color: var(--brand);
+  text-transform: uppercase;
+}
+
+.about-notebook strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.about-notebook strong em {
+  color: var(--brand);
+  font-style: normal;
+}
+
+.about-notebook__rule {
+  height: 1px;
+  margin: 1.5rem 0 1.1rem;
+  background: var(--rule);
+}
+
+.about-notebook__topics {
+  display: grid;
+  gap: 0.7rem;
+  color: var(--ink-soft);
+}
+
+.about-visual__caption {
+  margin: 1rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.about-copy {
+  min-width: 0;
+  max-width: 720px;
+}
+
+.about-copy .section-title {
+  margin: 0.35rem 0 1.35rem;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.about-copy__text {
+  margin: 0 0 1.1rem;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.about-copy__text--last {
+  margin-bottom: 0;
+}
+
+.about-copy .mentoring-note {
+  margin-top: 1.5rem;
+  padding: 1.15rem 1.25rem;
+  line-height: 1.65;
+}
+
+.catalog__load-more {
+  align-items: center;
+}
+
+.catalog__load-more-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+@media (max-width: 780px) {
+  .steps--process {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .step-card {
+    min-height: 0;
+    padding: 1.1rem 1.15rem;
+  }
+
+  .step-card .step__num {
+    width: 2.45rem;
+    height: 2.45rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .about-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .about-visual {
+    position: relative;
+    top: auto;
+  }
+
+  .about-notebook {
+    margin-top: 0.9rem;
+  }
+
+  .about-notebook strong {
+    font-size: clamp(2.15rem, 10vw, 3rem);
+  }
+
+  .about-copy .section-title {
+    font-size: clamp(1.8rem, 8vw, 2.45rem);
+  }
+
+  .about-copy__text {
+    font-size: 0.96rem;
+    line-height: 1.72;
+  }
+}
+
+@media (max-width: 520px) {
+  .catalog__load-more-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog__load-more-actions .btn {
+    width: 100%;
+  }
+
+  .about-visual {
+    padding: 1rem;
+  }
+
+  .about-notebook {
+    padding: 1.15rem;
+  }
+}

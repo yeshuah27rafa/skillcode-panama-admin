@@ -15,22 +15,22 @@ export default function ComoFunciona() {
             <p className="section-desc">Tres pasos, sin letra pequeña. Así se ve tu formación de principio a fin.</p>
           </div>
 
-          <div className="steps">
-            <div>
+          <div className="steps steps--process">
+            <article className="step-card">
               <div className="step__num">01</div>
               <h3 className="step__title">Eliges tu curso</h3>
               <p className="step__desc">Filtra por área —programación, matemáticas, blandas o profesionales— y elige el nivel que corresponde a tu punto de partida.</p>
-            </div>
-            <div>
+            </article>
+            <article className="step-card">
               <div className="step__num">02</div>
               <h3 className="step__title">Aprendes a tu ritmo</h3>
               <p className="step__desc">Cada curso está pensado como una progresión clara de módulos, con ejemplos aplicados en lugar de teoría suelta.</p>
-            </div>
-            <div>
+            </article>
+            <article className="step-card">
               <div className="step__num">03</div>
               <h3 className="step__title">Recibes seguimiento</h3>
               <p className="step__desc">Hoy, ese seguimiento lo doy yo directamente. Es el punto de partida de las mentorías personalizadas que vienen después.</p>
-            </div>
+            </article>
           </div>
         </div>
       </section>

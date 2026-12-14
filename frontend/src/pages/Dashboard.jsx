@@ -130,22 +130,16 @@ export default function Dashboard() {
           </div>
         )}
 
-        <section style={{ marginTop: 'var(--sp-5)' }}>
-          <div className="section-head" style={{ textAlign: 'left', marginBottom: 'var(--sp-3)' }}>
+        <section className="dashboard-library-entry">
+          <div>
             <span className="eyebrow">Tu espacio personal</span>
-            <h2 className="section-title">Favoritos, guardados y notas</h2>
-            <p className="section-desc" style={{ marginLeft: 0 }}>Organiza los cursos que te interesan y conserva tus apuntes privados.</p>
+            <h2 className="section-title">Mi biblioteca</h2>
+            <p className="section-desc">Consulta tus favoritos, cursos guardados y notas privadas sin mezclarlos con tus inscripciones.</p>
           </div>
-          {libraryMessage && <p className="form-success">{libraryMessage}</p>}
-          {library.length === 0 ? (
-            <div className="empty-state"><div className="empty-state__title">Tu espacio está listo</div><p>Marca cursos como favoritos o guárdalos para tenerlos siempre a mano.</p><Link to="/cursos" className="btn btn-outline">Explorar cursos</Link></div>
-          ) : (
-            <>
-              {renderLibraryRow('Favoritos', 'Los cursos que has marcado para volver a ellos.', favoriteItems, '★ Favorito', 'tag--amber')}
-              {renderLibraryRow('Guardados', 'Cursos que quieres conservar en tu lista.', savedItems, 'Guardado', 'tag--brand')}
-              {noteOnlyItems.length > 0 && renderLibraryRow('Solo con notas', 'Cursos donde has guardado apuntes privados.', noteOnlyItems, 'Notas', '')}
-            </>
-          )}
+          <div className="dashboard-library-entry__bottom">
+            <span className="dashboard-library-entry__count">{library.length} {library.length === 1 ? 'curso organizado' : 'cursos organizados'}</span>
+            <Link to="/biblioteca" className="btn btn-outline">Abrir mi biblioteca</Link>
+          </div>
         </section>
 
         <div className="mentoring-note">

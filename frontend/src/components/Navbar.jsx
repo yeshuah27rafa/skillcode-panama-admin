@@ -46,15 +46,12 @@ export default function Navbar() {
           <NavLink to="/como-funciona" className={linkClass}>Cómo funciona</NavLink>
           <NavLink to="/sobre-mi" className={linkClass}>Sobre mí</NavLink>
 
-          {user !== null && (
-            <>
-              <NavLink to="/dashboard" className={linkClass}>Mis cursos</NavLink>
-              <NavLink to="/biblioteca" className={'navbar__library-link ' + linkClass({ isActive: location.pathname === '/biblioteca' })} aria-label="Mi biblioteca">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.75A2.75 2.75 0 0 1 8.75 2H20v17H8.75A2.75 2.75 0 0 0 6 21.75v-17Z"/><path d="M6 5H4v17h14"/></svg>
-                <span>Mi biblioteca</span>
-              </NavLink>
-            </>
-          )}
+          {user !== null && <NavLink to="/dashboard" className={linkClass}>Mis cursos</NavLink>}
+
+          <NavLink to="/biblioteca" className={'navbar__library-link ' + linkClass({ isActive: location.pathname === '/biblioteca' })} aria-label="Mi biblioteca">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.75A2.75 2.75 0 0 1 8.75 2H20v17H8.75A2.75 2.75 0 0 0 6 21.75v-17Z"/><path d="M6 5H4v17h14"/></svg>
+            <span>Mi biblioteca</span>
+          </NavLink>
 
           {user !== null && ['admin', 'coordinator'].includes(user.role) && (
             <NavLink to="/coordinacion" className={linkClass}>Coordinación</NavLink>

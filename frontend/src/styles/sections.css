@@ -1486,6 +1486,12 @@
   display: none;
 }
 
+@media (max-width: 640px) {
+  .catalog__scroll-hint {
+    display: flex;
+  }
+}
+
 @keyframes catalog-hint-nudge {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(5px); }

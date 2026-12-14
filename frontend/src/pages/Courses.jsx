@@ -83,10 +83,14 @@ export default function Courses() {
             {displayedCourses.map((course) => <CourseCard key={course.id} course={course} />)}
           </div>
         )}
-        {!isLoading && visibleCourses.length > displayLimit && (
+        {!isLoading && visibleCourses.length > 3 && (
           <div className="catalog__load-more">
-            <button type="button" className="btn btn-outline" onClick={() => setDisplayLimit((limit) => limit + 3)}>
-              Ver más cursos
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setDisplayLimit((limit) => limit >= visibleCourses.length ? 3 : limit + 3)}
+            >
+              {displayLimit >= visibleCourses.length ? 'Ver menos cursos' : 'Ver más cursos'}
             </button>
             <span>{Math.min(displayLimit, visibleCourses.length)} de {visibleCourses.length} cursos</span>
           </div>

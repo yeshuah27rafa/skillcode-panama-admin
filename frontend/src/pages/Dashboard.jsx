@@ -45,7 +45,7 @@ export default function Dashboard() {
             {items.map((item) => (
               <article className="enrollment-card library-card" key={item.course_id}>
                 <div className="admin-row__tags"><span className={'tag ' + tagClass}>{tagLabel}</span></div>
-                <h3 className="enrollment-card__title library-card__title">{item.title}</h3>
+                <h3 className="enrollment-card__title library-card__title" title={item.title}>{item.title}</h3>
                 <p className="enrollment-card__meta library-card__meta">{item.category} · {item.level}</p>
                 <label className="field library-card__notes">
                   <span>Mis notas privadas</span>
@@ -101,7 +101,7 @@ export default function Dashboard() {
             {displayedEnrollments.map((item) => (
               <div className="enrollment-card dashboard-course-card" key={item.enrollmentId}>
                 <span className="tag tag--brand">{item.course.category}</span>
-                <h3 className="enrollment-card__title dashboard-course-card__title">{item.course.title}</h3>
+                <h3 className="enrollment-card__title dashboard-course-card__title" title={item.course.title}>{item.course.title}</h3>
                 <div className="enrollment-card__meta dashboard-course-card__meta">{item.course.durationHours} h · {item.course.level}</div>
 
                 <div className="progress-label">

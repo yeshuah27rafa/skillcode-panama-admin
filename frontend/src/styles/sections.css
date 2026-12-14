@@ -1365,3 +1365,94 @@
   .about-notebook { min-height: 0; }
   .about-copy .section-title { max-width: 20ch; }
 }
+
+
+/* Corrección responsive solicitada: Sobre mí, pasos clásicos e indicación del carrusel */
+.steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.steps > .step,
+.steps > .step-card {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.steps > .step .step__num {
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--brand);
+  opacity: 0.35;
+  font-size: 2.2rem;
+  margin-bottom: var(--sp-2);
+}
+.steps > .step .step__title { font-size: 1.15rem; margin-bottom: 0.4rem; }
+.steps > .step .step__desc { line-height: normal; }
+
+.catalog__scroll-hint { display: none; }
+
+@media (max-width: 780px) {
+  .about-page,
+  .about-page .container,
+  .about-layout,
+  .about-visual,
+  .about-copy,
+  .about-notebook { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .about-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 1.35rem;
+    align-items: stretch;
+  }
+  .about-visual { position: static; width: 100%; padding: 1rem; }
+  .about-notebook {
+    width: 100%;
+    min-height: 0;
+    padding: clamp(1rem, 5vw, 1.35rem) clamp(1rem, 5vw, 1.4rem) clamp(1.1rem, 5vw, 1.5rem) 1.75rem;
+    overflow-wrap: anywhere;
+  }
+  .about-notebook::before { left: 0.65rem; }
+  .about-notebook strong { font-size: clamp(2rem, 9vw, 2.8rem); line-height: 1.12; }
+  .about-notebook__topics { gap: 0.65rem; }
+  .about-copy { width: 100%; }
+  .about-copy .section-title { max-width: 100%; font-size: clamp(1.7rem, 7.5vw, 2.25rem); }
+  .about-copy__text { overflow-wrap: break-word; word-break: normal; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .catalog__scroll-hint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-top: -0.35rem;
+    padding-right: 0.15rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+  .catalog__scroll-hint span {
+    color: var(--brand);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1;
+    animation: catalog-hint-nudge 1.35s ease-in-out infinite;
+  }
+}
+
+@keyframes catalog-hint-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}

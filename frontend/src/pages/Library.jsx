@@ -202,7 +202,7 @@ export default function Library() {
               </section>
             )}
           </>
-        ) : null)}
+        )}
       </div>
     </section>
   );

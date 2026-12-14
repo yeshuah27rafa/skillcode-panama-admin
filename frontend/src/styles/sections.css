@@ -926,23 +926,46 @@
 }
 
 
-/* Catálogo: lista vertical y carga progresiva de tres cursos. */
+/* Catálogo: conserva tres columnas en escritorio y adapta solo pantallas pequeñas. */
 .course-grid {
-  grid-template-columns: minmax(0, 1fr) !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: var(--sp-3);
 }
 .course-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: clamp(1rem, 2vw, 1.4rem);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  padding: var(--sp-3);
+  overflow: visible;
+}
+.course-card__title {
+  line-height: 1.28;
+  overflow-wrap: anywhere;
 }
 .course-card__summary {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.course-card__meta {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.course-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  margin-top: 0.35rem;
+  color: var(--brand);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 .catalog__load-more {
   display: flex;
@@ -956,6 +979,18 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
 }
+@media (max-width: 980px) {
+  .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .course-grid { grid-template-columns: minmax(0, 1fr); }
+  .course-card {
+    padding: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+  .course-card__title { font-size: 1.02rem; }
+  .course-card__summary { font-size: 0.82rem; }
+}
 
 /* Página de biblioteca visible también para visitantes. */
 .library-visitor-card {
@@ -963,12 +998,14 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: var(--sp-3);
-  max-width: 760px;
+  width: min(100%, 760px);
   margin: var(--sp-5) auto 0;
   padding: clamp(1.2rem, 3vw, 2rem);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  color: var(--ink);
+  box-sizing: border-box;
 }
 .library-visitor-card__icon {
   display: grid;
@@ -990,13 +1027,17 @@
 }
 .library-visitor-card h2 {
   margin: 0 0 0.45rem;
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .library-visitor-card p {
   max-width: 560px;
   color: var(--ink-soft);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .library-visitor-card__actions {
   display: flex;

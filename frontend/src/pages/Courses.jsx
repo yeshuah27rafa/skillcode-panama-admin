@@ -62,6 +62,10 @@ export default function Courses() {
             ))}
           </div>
 
+          <div className="catalog__scroll-hint" aria-hidden="true">
+            <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
+          </div>
+
           <input
             type="search"
             className="catalog__search"
@@ -71,9 +75,6 @@ export default function Courses() {
           />
         </div>
 
-        <div className="catalog__scroll-hint" aria-hidden="true">
-          <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
-        </div>
 
         {isLoading ? (
           <p className="loading-dots">cargando catálogo...</p>

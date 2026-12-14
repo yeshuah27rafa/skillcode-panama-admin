@@ -1496,3 +1496,34 @@
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(5px); }
 }
+
+/* ---- Fase 1.4: alineación del catálogo y composición Sobre mí en escritorio ---- */
+@media (max-width: 640px) {
+  .catalog__scroll-hint {
+    justify-content: flex-start;
+    align-self: flex-start;
+  }
+}
+
+@media (min-width: 781px) {
+  .about-layout {
+    grid-template-columns: minmax(0, 1.18fr) minmax(280px, 0.82fr);
+    align-items: start;
+  }
+
+  .about-copy {
+    order: 1;
+  }
+
+  .about-visual {
+    order: 2;
+    position: static;
+    top: auto;
+    align-self: start;
+  }
+
+  .about-copy .section-title {
+    text-align: left;
+    margin-inline: 0;
+  }
+}

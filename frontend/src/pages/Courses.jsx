@@ -12,6 +12,7 @@ export default function Courses() {
   const [activeCategory, setActiveCategory] = useState('Todas');
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [displayLimit, setDisplayLimit] = useState(3);
 
   useEffect(() => {
     api.getCategories().then((data) => setCategories(data.categories)).catch(() => {});
@@ -20,15 +21,16 @@ export default function Courses() {
   useEffect(() => {
     setIsLoading(true);
     api.getCourses(activeCategory)
-      .then((data) => setCourses(data.courses))
+      .then((data) => { setCourses(data.courses); setDisplayLimit(3); })
       .catch(() => {})
       .finally(() => setIsLoading(false));
   }, [activeCategory]);
 
   const visibleCourses = courses.filter((course) =>
-    course.title.toLowerCase().includes(search.toLowerCase()) ||
-    course.summary.toLowerCase().includes(search.toLowerCase())
+    (course.title || '').toLowerCase().includes(search.toLowerCase()) ||
+    (course.summary || '').toLowerCase().includes(search.toLowerCase())
   );
+  const displayedCourses = visibleCourses.slice(0, displayLimit);
 
   return (
     <section className="page-section">
@@ -65,7 +67,7 @@ export default function Courses() {
             className="catalog__search"
             placeholder="Buscar un curso..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setDisplayLimit(3); }}
           />
         </div>
 
@@ -78,7 +80,15 @@ export default function Courses() {
           </div>
         ) : (
           <div className="course-grid">
-            {visibleCourses.map((course) => <CourseCard key={course.id} course={course} />)}
+            {displayedCourses.map((course) => <CourseCard key={course.id} course={course} />)}
+          </div>
+        )}
+        {!isLoading && visibleCourses.length > displayLimit && (
+          <div className="catalog__load-more">
+            <button type="button" className="btn btn-outline" onClick={() => setDisplayLimit((limit) => limit + 3)}>
+              Ver más cursos
+            </button>
+            <span>{Math.min(displayLimit, visibleCourses.length)} de {visibleCourses.length} cursos</span>
           </div>
         )}
       </div>

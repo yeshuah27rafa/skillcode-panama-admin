@@ -142,3 +142,27 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ---- Protección contra desbordamientos en pantallas estrechas ---- */
+#root,
+main,
+.page-section,
+.container {
+  min-width: 0;
+}
+
+.container {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: clamp(1rem, 4.5vw, 1.35rem);
+  }
+
+  .page-section { padding-block: clamp(2.5rem, 9vw, 3.5rem); }
+  .page-section--tight { padding-block: 2.25rem; }
+  .section-head { margin-bottom: 1.75rem; }
+  .section-desc { font-size: 0.96rem; }
+}

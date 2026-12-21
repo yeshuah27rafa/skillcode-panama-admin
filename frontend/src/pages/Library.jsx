@@ -27,6 +27,7 @@ export default function Library() {
   function handleHintPointerDown(key, event) {
     const carousel = carouselRefs.current[key];
     if (!carousel) return;
+    event.preventDefault();
     dragRef.current = { key, x: event.clientX, scrollLeft: carousel.scrollLeft, pointerId: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -88,8 +89,8 @@ export default function Library() {
           <div>
             <h2 className="library-section__title">{title}</h2>
             <p className="library-section__desc">{description}</p>
-            {collection.length > 3 && (
-              <p className="library-section__scroll-hint" role="group" aria-label="Desliza para ver más cursos" onPointerDown={(event) => handleHintPointerDown(type, event)} onPointerMove={handleHintPointerMove} onPointerUp={handleHintPointerEnd} onPointerCancel={handleHintPointerEnd}>
+            {collection.length >= 2 && (
+              <p data-count={collection.length} className="library-section__scroll-hint" role="group" aria-label="Desliza para ver más cursos" onPointerDown={(event) => handleHintPointerDown(type, event)} onPointerMove={handleHintPointerMove} onPointerUp={handleHintPointerEnd} onPointerCancel={handleHintPointerEnd}>
                 desliza para ver más <span aria-hidden="true">››</span>
               </p>
             )}

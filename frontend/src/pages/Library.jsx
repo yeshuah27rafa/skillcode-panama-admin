@@ -21,7 +21,6 @@ export default function Library() {
   const [loading, setLoading] = useState(true);
   const [busyCourse, setBusyCourse] = useState(null);
   const [message, setMessage] = useState('');
-
   useEffect(() => {
     if (isAuthLoading || !user) {
       setLoading(false);
@@ -69,9 +68,11 @@ export default function Library() {
           <div>
             <h2 className="library-section__title">{title}</h2>
             <p className="library-section__desc">{description}</p>
-            <p className="library-section__scroll-hint" aria-hidden="true">
-              desplaza aquí <span>→</span>
-            </p>
+            {collection.length >= 2 && (
+              <p data-count={collection.length} className="library-section__scroll-hint" role="group" aria-label="Desliza para ver más cursos">
+                desliza para ver más <span aria-hidden="true">››</span>
+              </p>
+            )}
           </div>
           <span className="tag">{collection.length} {collection.length === 1 ? 'curso' : 'cursos'}</span>
         </div>

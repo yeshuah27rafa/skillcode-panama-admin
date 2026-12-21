@@ -160,10 +160,10 @@ export default function CourseDetail() {
                                         {content.resources.map((resource) => (
                                           <li key={resource.id}>
                                             <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            {resource.resource_type === 'pdf' ? (
-                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.file_path, title: resource.title })}>{resource.title} · Ver PDF</button>
+                                            {resource.resource_type === 'pdf' || resource.resource_type === 'image' ? (
+                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.external_url, title: resource.title, type: resource.resource_type })}>{resource.title} · Ver {resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
                                             ) : (
-                                              <a className="academic-resource-link" href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                              <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>
                                             )}
                                           </li>
                                         ))}
@@ -203,11 +203,19 @@ export default function CourseDetail() {
                       <div className="material-item__body">
                         <h4>{material.title}</h4>
                         {material.type === 'text' && <p>{material.body}</p>}
-                        {material.type === 'file' && (/\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? (
-                          <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: material.file_path, title: material.title })}>Ver PDF: {material.file_name}</button>
-                        ) : (
-                          <a className="academic-resource-link" href={material.file_path} target="_blank" rel="noopener noreferrer">Abrir {material.file_name}</a>
-                        ))}
+                        {material.type === 'file' && (
+                          <button
+                            type="button"
+                            className="academic-resource-link academic-resource-link--button"
+                            onClick={() => setPdfToView({
+                              url: material.file_path,
+                              title: material.title,
+                              type: /\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? 'pdf' : 'image'
+                            })}
+                          >
+                            Ver { /\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? 'PDF' : 'imagen' }: {material.file_name}
+                          </button>
+                        )}
                         {material.type === 'link' && (
                           <a className="academic-resource-link" href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
                         )}
@@ -268,11 +276,15 @@ export default function CourseDetail() {
             <header className="academic-pdf-modal__header">
               <h2 id="academic-pdf-title">{pdfToView.title}</h2>
               <div className="academic-pdf-modal__actions">
-                <button type="button" className="btn btn-outline btn-sm-like" onClick={() => window.open(pdfToView.url, '_blank', 'noopener,noreferrer')}>Abrir aparte</button>
+                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
                 <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
               </div>
             </header>
-            <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
+            {pdfToView.type === 'image' ? (
+              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} />
+            ) : (
+              <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
+            )}
           </section>
         </div>
       )}

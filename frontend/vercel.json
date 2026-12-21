@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/seo/sitemap.xml",
+      "destination": "https://skillcode-panama-admin.onrender.com/api/seo/sitemap.xml"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "https://skillcode-panama-admin.onrender.com/api/seo/sitemap.xml"
     },

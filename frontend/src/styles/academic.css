@@ -478,8 +478,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.65rem;
-  width: min(42vw, 48rem);
-  min-width: min(34rem, calc(100vw - 2rem));
+  width: clamp(34rem, 42vw, 48rem);
   height: min(56vh, 42rem);
   min-height: 20rem;
   padding: 0.8rem;

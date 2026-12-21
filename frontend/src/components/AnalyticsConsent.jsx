@@ -16,6 +16,12 @@ export default function AnalyticsConsent() {
   const [consent, setConsent] = useState(readConsent);
 
   useEffect(() => {
+    const reopen = () => setConsent('unset');
+    window.addEventListener('skillcode:open-consent', reopen);
+    return () => window.removeEventListener('skillcode:open-consent', reopen);
+  }, []);
+
+  useEffect(() => {
     if (!MEASUREMENT_ID || consent !== 'accepted' || navigator.doNotTrack === '1') return;
 
     if (!window.gtag) {

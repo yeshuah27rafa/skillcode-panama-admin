@@ -2,7 +2,7 @@
 // pages/Courses.jsx — catálogo completo con filtros
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import CourseCard from '../components/CourseCard.jsx';
 
@@ -13,6 +13,23 @@ export default function Courses() {
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [displayLimit, setDisplayLimit] = useState(3);
+  const filtersRef = useRef(null);
+  const dragRef = useRef(null);
+
+  function handleHintPointerDown(event) {
+    if (!filtersRef.current) return;
+    dragRef.current = { x: event.clientX, scrollLeft: filtersRef.current.scrollLeft, pointerId: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleHintPointerMove(event) {
+    if (!dragRef.current || !filtersRef.current) return;
+    filtersRef.current.scrollLeft = dragRef.current.scrollLeft - (event.clientX - dragRef.current.x);
+  }
+
+  function handleHintPointerEnd(event) {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+  }
 
   useEffect(() => {
     api.getCategories().then((data) => setCategories(data.categories)).catch(() => {});
@@ -42,7 +59,7 @@ export default function Courses() {
         </div>
 
         <div className="catalog__toolbar">
-          <div className="catalog__filters">
+          <div className="catalog__filters" ref={filtersRef}>
             <button
               type="button"
               className={'filter-chip' + (activeCategory === 'Todas' ? ' is-active' : '')}
@@ -62,8 +79,8 @@ export default function Courses() {
             ))}
           </div>
 
-          <div className="catalog__scroll-hint" aria-hidden="true">
-            <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
+          <div className="catalog__scroll-hint" role="group" aria-label="Desliza para ver más categorías" onPointerDown={handleHintPointerDown} onPointerMove={handleHintPointerMove} onPointerUp={handleHintPointerEnd} onPointerCancel={handleHintPointerEnd}>
+            <span>desliza para ver más</span><span className="catalog__scroll-hint-arrow" aria-hidden="true">››</span>
           </div>
 
           <input

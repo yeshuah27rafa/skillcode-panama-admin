@@ -9,6 +9,8 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import Footer from './components/Footer.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
+import CoordinatorRoute from './components/CoordinatorRoute.jsx';
+import AnalyticsConsent from './components/AnalyticsConsent.jsx';
 
 const Home = lazy(() => import('./pages/Home.jsx'));
 const Courses = lazy(() => import('./pages/Courses.jsx'));
@@ -29,7 +31,7 @@ const AdminActivity = lazy(() => import('./pages/admin/AdminActivity.jsx'));
 const AdminAcademicStructure = lazy(() => import('./pages/admin/AdminAcademicStructure.jsx'));
 const CoordinatorDashboard = lazy(() => import('./pages/CoordinatorDashboard.jsx'));
 const CoordinatorCourseStudents = lazy(() => import('./pages/CoordinatorCourseStudents.jsx'));
-import CoordinatorRoute from './components/CoordinatorRoute.jsx';
+const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 
 export default function App() {
   return (
@@ -44,6 +46,7 @@ export default function App() {
           <Route path="/cursos/:slug" element={<CourseDetail />} />
           <Route path="/como-funciona" element={<ComoFunciona />} />
           <Route path="/sobre-mi" element={<SobreMi />} />
+          <Route path="/privacidad" element={<Privacy />} />
           <Route path="/ingresar" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -65,6 +68,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      <AnalyticsConsent />
     </>
   );
 }

@@ -1,8 +1,8 @@
 User-agent: *
 Allow: /
 
-Disallow: /admin/
-Disallow: /coordinacion/
+Disallow: /admin
+Disallow: /coordinacion
 Disallow: /dashboard
 Disallow: /biblioteca
 Disallow: /ingresar

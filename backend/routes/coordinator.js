@@ -86,10 +86,14 @@ router.get('/courses/:courseId/students', async (req, res) => {
       [courseId, search]
     ),
     pool.query(
-      `SELECT e.id AS enrollment_id, e.progress, e.status, e.enrolled_at,
+      `SELECT e.id AS enrollment_id,
+              ${progressValue} AS progress,
+              ${statusValue} AS status,
+              e.enrolled_at,
               u.id AS student_id, u.name AS student_name, u.email AS student_email
        FROM enrollments e
        JOIN users u ON u.id = e.user_id
+       ${progressJoin}
        WHERE e.course_id = $1
          AND ($2 = '' OR u.name ILIKE '%' || $2 || '%' OR u.email ILIKE '%' || $2 || '%')
        ORDER BY u.name ASC, e.enrolled_at DESC

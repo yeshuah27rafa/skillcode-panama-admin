@@ -23,6 +23,7 @@ export default function Footer() {
             <Link to="/como-funciona">Cómo funciona</Link>
             <Link to="/sobre-mi">Sobre mí</Link>
             <Link to="/privacidad">Aviso de privacidad</Link>
+            <button type="button" className="footer__privacy-settings" onClick={() => window.dispatchEvent(new Event("skillcode:open-consent"))}>Preferencias de analítica</button>
           </div>
 
           <div className="footer__col">

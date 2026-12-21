@@ -136,13 +136,18 @@ export default function CourseDetail() {
     );
   }
 
-  const moduleStats = modules.map((module) => ({
-    id: Number(module.id),
-    totalLessons: module.units.reduce((total, unit) => total + unit.contents.length, 0)
-  }));
+  const moduleStats = modules.map((module) => {
+    const contentIds = module.units.flatMap((unit) => unit.contents.map((content) => Number(content.id)));
+    const completedLessons = contentIds.filter((contentId) => completedContentIds.includes(contentId)).length;
+    return {
+      id: Number(module.id),
+      totalLessons: contentIds.length,
+      completedLessons
+    };
+  });
   const eligibleModules = moduleStats.filter((module) => module.totalLessons > 0);
   const totalModules = eligibleModules.length;
-  const completedModules = eligibleModules.filter((module) => completedModuleIds.includes(module.id)).length;
+  const completedModules = eligibleModules.filter((module) => module.completedLessons === module.totalLessons).length;
   const completionPercentage = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
 
   return (
@@ -181,11 +186,15 @@ export default function CourseDetail() {
                     <summary>
                       <span className="academic-view__number">Módulo {String(moduleIndex + 1).padStart(2, '0')}</span>
                       <strong>{module.title}</strong>
-                      <span>{!module.units.some((unit) => unit.contents.length > 0) ? 'Sin contenido disponible' : completedModuleIds.includes(Number(module.id)) ? 'Completado' : 'En progreso'}</span>
+                      <span>
+                        {moduleStats[moduleIndex].totalLessons > 0
+                          ? 'Lecciones: ' + moduleStats[moduleIndex].completedLessons + ' de ' + moduleStats[moduleIndex].totalLessons
+                          : 'Contenidos en preparación'}
+                      </span>
                     </summary>
                     {module.description && <p className="academic-view__description">{module.description}</p>}
-                    {module.units.length === 0 ? (
-                      <p className="academic-view__empty">Sin contenido disponible. Este módulo no cuenta para tu progreso.</p>
+                    {moduleStats[moduleIndex].totalLessons === 0 ? (
+                      <p className="academic-view__empty">Tus contenidos se están preparando.</p>
                     ) : (
                       <div className="academic-view__units">
                         {module.units.map((unit, unitIndex) => (
@@ -196,7 +205,7 @@ export default function CourseDetail() {
                             </summary>
                             {unit.description && <p className="academic-view__description">{unit.description}</p>}
                             {unit.contents.length === 0 ? (
-                              <p className="academic-view__empty">Todavía no hay lecciones publicadas en esta unidad.</p>
+                              <p className="academic-view__empty">El contenido de esta unidad se está preparando.</p>
                             ) : (
                               <div className="academic-view__contents">
                                 {unit.contents.map((content) => (

@@ -22,8 +22,8 @@ async function getCourseProgress(userId, courseId) {
        COALESCE(SUM(module_completed), 0)::int AS completed_contents
      FROM (
        SELECT m.id,
-              COUNT(cc.id) FILTER (WHERE cc.is_published = TRUE)::int AS module_total,
-              COUNT(progress.content_id)::int AS module_completed
+              COUNT(DISTINCT cc.id) FILTER (WHERE cc.is_published = TRUE)::int AS module_total,
+              COUNT(DISTINCT progress.content_id)::int AS module_completed
        FROM course_modules m
        LEFT JOIN course_units u ON u.module_id = m.id
        LEFT JOIN course_contents cc ON cc.unit_id = u.id AND cc.is_published = TRUE

@@ -1578,3 +1578,12 @@
   }
 }
 
+
+
+/* En biblioteca: desde 2 cursos en móvil; desde 4 en escritorio. */
+@media (min-width: 721px) {
+  .library-section__scroll-hint[data-count="2"],
+  .library-section__scroll-hint[data-count="3"] {
+    display: none;
+  }
+}

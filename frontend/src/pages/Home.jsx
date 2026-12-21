@@ -29,15 +29,17 @@ export default function Home() {
     let cancelled = false;
     setIsLoadingFeatured(true);
     setLoadError('');
-    Promise.all([api.getCourses(), api.getCategories()])
-      .then(([courseData, categoryData]) => {
+    Promise.allSettled([api.getCourses(), api.getCategories()])
+      .then(([courseResult, categoryResult]) => {
         if (cancelled) return;
+        if (courseResult.status === 'rejected') {
+          setLoadError('No pudimos cargar el catálogo. Comprueba tu conexión e inténtalo de nuevo.');
+          return;
+        }
+        const courseData = courseResult.value;
         setFeatured(courseData.courses.slice(0, 3));
         setCourseCount(courseData.courses.length);
-        setCategoryCount(categoryData.categories.length);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError('No pudimos cargar el catálogo. Comprueba tu conexión e inténtalo de nuevo.');
+        setCategoryCount(categoryResult.status === 'fulfilled' ? categoryResult.value.categories.length : null);
       })
       .finally(() => { if (!cancelled) setIsLoadingFeatured(false); });
     return () => { cancelled = true; };

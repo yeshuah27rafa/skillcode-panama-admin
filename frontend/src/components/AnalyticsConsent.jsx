@@ -47,6 +47,9 @@ export default function AnalyticsConsent() {
   }, [consent, location.pathname, location.search]);
 
   function choose(value) {
+    if (MEASUREMENT_ID) {
+      window['ga-disable-' + MEASUREMENT_ID] = value !== 'accepted';
+    }
     try {
       localStorage.setItem('skillcode_analytics_consent', value);
     } catch {

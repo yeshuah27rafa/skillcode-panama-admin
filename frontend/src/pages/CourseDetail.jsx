@@ -181,6 +181,7 @@ export default function CourseDetail() {
                     <summary>
                       <span className="academic-view__number">Módulo {String(moduleIndex + 1).padStart(2, '0')}</span>
                       <strong>{module.title}</strong>
+                      <span>{!module.units.some((unit) => unit.contents.length > 0) ? 'Sin contenido disponible' : completedModuleIds.includes(Number(module.id)) ? 'Completado' : 'En progreso'}</span>
                     </summary>
                     {module.description && <p className="academic-view__description">{module.description}</p>}
                     {module.units.length === 0 ? (

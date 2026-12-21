@@ -24,6 +24,11 @@ export default function AdminCourseForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(isEditing);
   const [coordinators, setCoordinators] = useState([]);
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    api.getCategories().then((data) => setCategories(data.categories || [])).catch(() => setCategories([]));
+  }, []);
 
   useEffect(() => {
     api.adminGetUsers().then((data) => setCoordinators(data.users.filter((item) => item.role === 'coordinator'))).catch(() => setCoordinators([]));
@@ -67,7 +72,7 @@ export default function AdminCourseForm() {
       level: form.level,
       summary: form.summary,
       description: form.description,
-      durationHours: Number(form.durationHours),
+      durationHours: form.durationHours.trim() === '' ? null : Number(form.durationHours),
       accent: form.accent,
       syllabus: form.syllabusText.split('\n').map((line) => line.trim()).filter((line) => line.length > 0),
       coordinatorId: form.coordinatorId || null
@@ -108,7 +113,11 @@ export default function AdminCourseForm() {
           <div className="admin-form__row">
             <div className="field">
               <label htmlFor="category">Categoría</label>
-              <input id="category" name="category" required value={form.category} onChange={handleChange} placeholder="Ej. Programación" />
+              <input id="category" name="category" list="course-category-suggestions" required value={form.category} onChange={handleChange} placeholder="Ej. Programación" />
+              <datalist id="course-category-suggestions">
+                {categories.map((category) => <option key={category} value={category} />)}
+              </datalist>
+              <small>Selecciona una categoría existente o escribe una nueva.</small>
             </div>
             <div className="field">
               <label htmlFor="level">Nivel</label>
@@ -130,8 +139,9 @@ export default function AdminCourseForm() {
 
           <div className="admin-form__row">
             <div className="field">
-              <label htmlFor="durationHours">Duración (horas)</label>
-              <input id="durationHours" name="durationHours" type="number" min="1" required value={form.durationHours} onChange={handleChange} />
+              <label htmlFor="durationHours">Duración (horas, opcional)</label>
+              <input id="durationHours" name="durationHours" type="number" min="0.1" step="any" value={form.durationHours ?? ''} onChange={handleChange} placeholder="Sin especificar" />
+              <small>Puedes dejar este campo vacío si el curso no tiene una duración definida.</small>
             </div>
             <div className="field">
               <label htmlFor="accent">Color de acento</label>

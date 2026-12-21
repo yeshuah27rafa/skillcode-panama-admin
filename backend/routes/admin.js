@@ -71,9 +71,25 @@ router.get('/courses', async (req, res) => {
 
 router.post('/courses', async (req, res) => {
   const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
+  const normalizedDuration = durationHours === undefined
+    ? existing.duration_hours
+    : durationHours === null || durationHours === ''
+      ? null
+      : Number(durationHours);
+  if (normalizedDuration !== null && (!Number.isFinite(normalizedDuration) || normalizedDuration <= 0)) {
+    res.status(400).json({ error: 'La duración debe ser un número mayor que cero o quedar vacía.' });
+    return;
+  }
 
-  if (!title || !category || !level || !summary || !description || !durationHours || !Array.isArray(syllabus)) {
+  if (!title || !category || !level || !summary || !description || !Array.isArray(syllabus)) {
     res.status(400).json({ error: 'Faltan campos obligatorios del curso.' });
+    return;
+  }
+  const normalizedDuration = durationHours === undefined || durationHours === null || durationHours === ''
+    ? null
+    : Number(durationHours);
+  if (normalizedDuration !== null && (!Number.isFinite(normalizedDuration) || normalizedDuration <= 0)) {
+    res.status(400).json({ error: 'La duración debe ser un número mayor que cero o quedar vacía.' });
     return;
   }
 
@@ -96,7 +112,7 @@ router.post('/courses', async (req, res) => {
     `INSERT INTO courses (slug, title, category, level, summary, description, duration_hours, syllabus, accent, coordinator_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING *`,
-    [slug, title, category, level, summary, description, durationHours, JSON.stringify(syllabus), accent || 'teal', assignedCoordinatorId]
+    [slug, title, category, level, summary, description, normalizedDuration, JSON.stringify(syllabus), accent || 'teal', assignedCoordinatorId]
   );
 
   await logActivity(req.user, 'cursos', 'Curso creado', '"' + title + '" (' + category + ', ' + level + ')');
@@ -138,7 +154,7 @@ router.put('/courses/:id', async (req, res) => {
       level ?? existing.level,
       summary ?? existing.summary,
       description ?? existing.description,
-      durationHours ?? existing.duration_hours,
+      normalizedDuration,
       Array.isArray(syllabus) ? JSON.stringify(syllabus) : JSON.stringify(existing.syllabus),
       accent ?? existing.accent,
       assignedCoordinatorId,

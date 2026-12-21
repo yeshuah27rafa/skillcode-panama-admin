@@ -22,6 +22,7 @@ export default function CourseDetail() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
+  const [pdfToView, setPdfToView] = useState(null);
 
   useEffect(() => {
     setCourse(null);
@@ -110,7 +111,7 @@ export default function CourseDetail() {
             <h1 className="course-detail__title">{course.title}</h1>
             <div className="course-detail__meta">
               <span className="tag">{course.level}</span>
-              <span className="tag">{course.duration_hours} horas</span>
+              {course.duration_hours != null && <span className="tag">{course.duration_hours} horas</span>}
               <span className="tag">{course.syllabus.length} módulos</span>
             </div>
           </div>
@@ -159,7 +160,11 @@ export default function CourseDetail() {
                                         {content.resources.map((resource) => (
                                           <li key={resource.id}>
                                             <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            <a className="academic-resource-link" href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            {resource.resource_type === 'pdf' ? (
+                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.file_path, title: resource.title })}>{resource.title} · Ver PDF</button>
+                                            ) : (
+                                              <a className="academic-resource-link" href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            )}
                                           </li>
                                         ))}
                                       </ul>
@@ -198,9 +203,11 @@ export default function CourseDetail() {
                       <div className="material-item__body">
                         <h4>{material.title}</h4>
                         {material.type === 'text' && <p>{material.body}</p>}
-                        {material.type === 'file' && (
-                          <a className="academic-resource-link" href={material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
-                        )}
+                        {material.type === 'file' && (/\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? (
+                          <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: material.file_path, title: material.title })}>Ver PDF: {material.file_name}</button>
+                        ) : (
+                          <a className="academic-resource-link" href={material.file_path} target="_blank" rel="noopener noreferrer">Abrir {material.file_name}</a>
+                        ))}
                         {material.type === 'link' && (
                           <a className="academic-resource-link" href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
                         )}
@@ -217,10 +224,12 @@ export default function CourseDetail() {
               <span className="enroll-card__label">Nivel</span>
               <span className="enroll-card__value">{course.level}</span>
             </div>
-            <div className="enroll-card__row">
-              <span className="enroll-card__label">Duración</span>
-              <span className="enroll-card__value">{course.duration_hours} horas</span>
-            </div>
+            {course.duration_hours != null && (
+              <div className="enroll-card__row">
+                <span className="enroll-card__label">Duración</span>
+                <span className="enroll-card__value">{course.duration_hours} horas</span>
+              </div>
+            )}
             <div className="enroll-card__row">
               <span className="enroll-card__label">Categoría</span>
               <span className="enroll-card__value">{course.category}</span>
@@ -251,6 +260,22 @@ export default function CourseDetail() {
           </aside>
         </div>
       </div>
+      {pdfToView && (
+        <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setPdfToView(null);
+        }}>
+          <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
+            <header className="academic-pdf-modal__header">
+              <h2 id="academic-pdf-title">{pdfToView.title}</h2>
+              <div className="academic-pdf-modal__actions">
+                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
+                <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
+              </div>
+            </header>
+            <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
+          </section>
+        </div>
+      )}
     </section>
   );
 }

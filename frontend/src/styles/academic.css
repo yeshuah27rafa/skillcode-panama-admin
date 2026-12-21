@@ -416,3 +416,104 @@
   outline-offset: 3px;
   border-radius: 0.2rem;
 }
+
+
+/* Confirmaciones propias de la aplicación: solo Aceptar y Cancelar. */
+.academic-confirm-modal,
+.academic-pdf-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 25, 22, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.academic-confirm-modal__dialog {
+  display: grid;
+  gap: 1rem;
+  width: min(28rem, 100%);
+  padding: 1.4rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  color: var(--text, #252923);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.22);
+}
+
+.academic-confirm-modal__dialog h2,
+.academic-confirm-modal__dialog p {
+  margin: 0;
+}
+
+.academic-confirm-modal__actions,
+.academic-pdf-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.academic-resource-link--button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.academic-pdf-modal__dialog {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.8rem;
+  width: min(72rem, 100%);
+  height: min(92vh, 58rem);
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.25);
+}
+
+.academic-pdf-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.academic-pdf-modal__header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.academic-pdf-modal__frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  background: #f4f4f4;
+}
+
+@media (max-width: 600px) {
+  .academic-confirm-modal__actions {
+    flex-direction: column-reverse;
+  }
+  .academic-confirm-modal__actions .btn {
+    width: 100%;
+  }
+  .academic-pdf-modal__dialog {
+    width: 100%;
+    height: 95vh;
+    padding: 0.65rem;
+  }
+  .academic-pdf-modal__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .academic-pdf-modal__actions {
+    width: 100%;
+  }
+}

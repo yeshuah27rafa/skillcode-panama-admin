@@ -23,6 +23,7 @@ export default function AdminAcademicStructure() {
   const [formValues, setFormValues] = useState({ title: '', description: '', body: '', externalUrl: '' });
   const [editingItem, setEditingItem] = useState(null);
   const [editValues, setEditValues] = useState({ title: '', description: '' });
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   async function loadStructure() {
     setError('');
@@ -108,6 +109,10 @@ export default function AdminAcademicStructure() {
 
   async function editModule(module) {
     openEditModal('module', module);
+  }
+
+  function editUnit(unit) {
+    openEditModal('unit', unit);
   }
 
   function openInlineForm(type, parent) {
@@ -219,8 +224,14 @@ export default function AdminAcademicStructure() {
   }
 
   async function removeItem(label, action) {
-    if (!window.confirm('¿Eliminar ' + label + '? Esta acción también elimina sus elementos dependientes.')) return;
-    await runAction(action);
+    setPendingDelete({ label, action });
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    const current = pendingDelete;
+    const deleted = await runAction(current.action);
+    if (deleted) setPendingDelete(null);
   }
 
   if (loading) {
@@ -237,6 +248,20 @@ export default function AdminAcademicStructure() {
           <Link to={isCoordinator ? "/coordinacion" : "/admin"} className="btn btn-outline">← Volver a cursos</Link>
           <button type="button" className="btn btn-primary" onClick={() => openInlineForm('module', { id })} disabled={working}>+ Añadir módulo</button>
         </div>
+        {pendingDelete && (
+          <div className="academic-confirm-modal" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !working) setPendingDelete(null);
+          }}>
+            <div className="academic-confirm-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="academic-confirm-title">
+              <h2 id="academic-confirm-title">Confirmar eliminación</h2>
+              <p>¿Deseas eliminar {pendingDelete.label}? Esta acción también elimina sus elementos dependientes y no se puede deshacer.</p>
+              <div className="academic-confirm-modal__actions">
+                <button type="button" className="btn btn-outline" onClick={() => setPendingDelete(null)} disabled={working}>Cancelar</button>
+                <button type="button" className="btn btn-primary btn-danger" onClick={confirmDelete} disabled={working}>{working ? 'Eliminando...' : 'Aceptar'}</button>
+              </div>
+            </div>
+          </div>
+        )}
         {editingItem && (
           <div className="academic-edit-modal" role="presentation" onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeEditModal();

@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
 import CoordinatorRoute from './components/CoordinatorRoute.jsx';
 import AnalyticsConsent from './components/AnalyticsConsent.jsx';
+import PageMeta from './components/PageMeta.jsx';
 
 const Home = lazy(() => import('./pages/Home.jsx'));
 const Courses = lazy(() => import('./pages/Courses.jsx'));
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <PageMeta />
       <Navbar />
       <main>
         <Suspense fallback={<div className="container page-section"><p className="loading-dots" role="status">Cargando sección...</p></div>}>

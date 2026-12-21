@@ -188,7 +188,7 @@ export default function CourseDetail() {
                       <strong>{module.title}</strong>
                       <span>
                         {moduleStats[moduleIndex].totalLessons > 0
-                          ? 'Lecciones: ' + moduleStats[moduleIndex].completedLessons + ' de ' + moduleStats[moduleIndex].totalLessons
+                          ? 'Lecciones completadas: ' + moduleStats[moduleIndex].completedLessons + ' de ' + moduleStats[moduleIndex].totalLessons
                           : 'Contenidos en preparación'}
                       </span>
                     </summary>

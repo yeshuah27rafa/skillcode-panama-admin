@@ -57,12 +57,12 @@
 .navbar__auth a.btn-outline:hover { color: var(--paper); }
 .navbar__auth a.btn-soft-yellow {
   background: var(--brand);
-  color: var(--yellow-soft);
+  color: #FFFFFF;
   border-color: var(--brand);
 }
 .navbar__auth a.btn-soft-yellow:hover {
   background: var(--brand-dark);
-  color: var(--yellow-soft);
+  color: #FFFFFF;
   border-color: var(--brand-dark);
 }
 

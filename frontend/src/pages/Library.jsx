@@ -2,7 +2,7 @@
 // pages/Library.jsx — biblioteca personal del estudiante
 // ============================================================
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -21,27 +21,6 @@ export default function Library() {
   const [loading, setLoading] = useState(true);
   const [busyCourse, setBusyCourse] = useState(null);
   const [message, setMessage] = useState('');
-  const carouselRefs = useRef({});
-  const dragRef = useRef(null);
-
-  function handleHintPointerDown(key, event) {
-    const carousel = carouselRefs.current[key];
-    if (!carousel) return;
-    event.preventDefault();
-    dragRef.current = { key, x: event.clientX, scrollLeft: carousel.scrollLeft, pointerId: event.pointerId };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function handleHintPointerMove(event) {
-    if (!dragRef.current) return;
-    const carousel = carouselRefs.current[dragRef.current.key];
-    if (carousel) carousel.scrollLeft = dragRef.current.scrollLeft - (event.clientX - dragRef.current.x);
-  }
-
-  function handleHintPointerEnd(event) {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
-  }
-
   useEffect(() => {
     if (isAuthLoading || !user) {
       setLoading(false);
@@ -90,7 +69,7 @@ export default function Library() {
             <h2 className="library-section__title">{title}</h2>
             <p className="library-section__desc">{description}</p>
             {collection.length >= 2 && (
-              <p data-count={collection.length} className="library-section__scroll-hint" role="group" aria-label="Desliza para ver más cursos" onPointerDown={(event) => handleHintPointerDown(type, event)} onPointerMove={handleHintPointerMove} onPointerUp={handleHintPointerEnd} onPointerCancel={handleHintPointerEnd}>
+              <p data-count={collection.length} className="library-section__scroll-hint" role="group" aria-label="Desliza para ver más cursos">
                 desliza para ver más <span aria-hidden="true">››</span>
               </p>
             )}
@@ -100,7 +79,7 @@ export default function Library() {
         {collection.length === 0 ? (
           <div className="library-section__empty">Todavía no tienes cursos en esta sección.</div>
         ) : (
-          <div className="library-carousel" ref={(element) => { carouselRefs.current[type] = element; }}>
+          <div className="library-carousel">
             {collection.map((item) => (
               <article className="enrollment-card library-card library-page-card" key={item.course_id}>
                 <div className="admin-row__tags">

@@ -456,6 +456,16 @@
   gap: 0.6rem;
 }
 
+/* El botón de confirmación mantiene contraste y solo pasa a rojo al hover. */
+.academic-confirm-modal .btn-danger {
+  color: #fff;
+}
+
+.academic-confirm-modal .btn-danger:hover,
+.academic-confirm-modal .btn-danger:focus-visible {
+  color: #fff;
+}
+
 .academic-resource-link--button {
   border: 0;
   padding: 0;
@@ -467,11 +477,14 @@
 .academic-pdf-modal__dialog {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.8rem;
-  width: min(72rem, 100%);
-  height: min(92vh, 58rem);
-  padding: 1rem;
-  border-radius: 1rem;
+  gap: 0.65rem;
+  width: min(42vw, 48rem);
+  min-width: min(34rem, calc(100vw - 2rem));
+  height: min(56vh, 42rem);
+  min-height: 20rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.9rem;
   background: var(--surface, #fff);
   box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.25);
 }
@@ -497,17 +510,43 @@
   background: #f4f4f4;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .academic-confirm-modal__actions {
     flex-direction: column-reverse;
   }
   .academic-confirm-modal__actions .btn {
     width: 100%;
   }
-  .academic-pdf-modal__dialog {
-    width: 100%;
-    height: 95vh;
+  .academic-pdf-modal {
     padding: 0.65rem;
+  }
+  .academic-pdf-modal__dialog {
+    width: min(94vw, 42rem);
+    min-width: 0;
+    height: min(76vh, 44rem);
+    min-height: 16rem;
+    padding: 0.65rem;
+  }
+  .academic-pdf-modal__header {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .academic-pdf-modal__header h2 {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .academic-pdf-modal__actions {
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .academic-pdf-modal__dialog {
+    width: 96vw;
+    height: 72vh;
   }
   .academic-pdf-modal__header {
     align-items: flex-start;
@@ -515,5 +554,8 @@
   }
   .academic-pdf-modal__actions {
     width: 100%;
+  }
+  .academic-pdf-modal__actions .btn {
+    flex: 1;
   }
 }

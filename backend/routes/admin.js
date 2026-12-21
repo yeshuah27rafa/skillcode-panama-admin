@@ -71,15 +71,6 @@ router.get('/courses', async (req, res) => {
 
 router.post('/courses', async (req, res) => {
   const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
-  const normalizedDuration = durationHours === undefined
-    ? existing.duration_hours
-    : durationHours === null || durationHours === ''
-      ? null
-      : Number(durationHours);
-  if (normalizedDuration !== null && (!Number.isFinite(normalizedDuration) || normalizedDuration <= 0)) {
-    res.status(400).json({ error: 'La duración debe ser un número mayor que cero o quedar vacía.' });
-    return;
-  }
 
   if (!title || !category || !level || !summary || !description || !Array.isArray(syllabus)) {
     res.status(400).json({ error: 'Faltan campos obligatorios del curso.' });
@@ -130,6 +121,15 @@ router.put('/courses/:id', async (req, res) => {
   }
 
   const { title, category, level, summary, description, durationHours, syllabus, accent, coordinatorId } = req.body;
+  const normalizedDuration = durationHours === undefined
+    ? existing.duration_hours
+    : durationHours === null || durationHours === ''
+      ? null
+      : Number(durationHours);
+  if (normalizedDuration !== null && (!Number.isFinite(normalizedDuration) || normalizedDuration <= 0)) {
+    res.status(400).json({ error: 'La duración debe ser un número mayor que cero o quedar vacía.' });
+    return;
+  }
   let assignedCoordinatorId = existing.coordinator_id ?? null;
   if (coordinatorId !== undefined) {
     assignedCoordinatorId = coordinatorId ? Number(coordinatorId) : null;

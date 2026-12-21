@@ -30,8 +30,12 @@ export default function CourseCard({ course }) {
       <h3 className="course-card__title">{course.title}</h3>
       <p className="course-card__summary">{summary}</p>
       <div className="course-card__meta">
-        <span>{course.duration_hours ?? course.durationHours} h</span>
-        <span>·</span>
+        {(course.duration_hours ?? course.durationHours) != null && (course.duration_hours ?? course.durationHours) !== '' && (
+          <>
+            <span>{course.duration_hours ?? course.durationHours} h</span>
+            <span>·</span>
+          </>
+        )}
         <span>{(course.syllabus || []).length} módulos</span>
       </div>
       {needsMore && <span className="course-card__more">Ver más <span aria-hidden="true">→</span></span>}

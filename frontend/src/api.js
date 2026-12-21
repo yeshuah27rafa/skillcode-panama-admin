@@ -43,6 +43,8 @@ export const api = {
   getCourse: (slug) => request('/courses/' + slug),
 
   getMyEnrollments: () => request('/enrollments/me'),
+  getCourseProgress: (courseId) => request('/enrollments/course/' + courseId + '/progress'),
+  updateContentProgress: (enrollmentId, contentId, completed) => request('/enrollments/' + enrollmentId + '/contents/' + contentId, { method: 'PATCH', body: JSON.stringify({ completed }) }),
   enroll: (courseId) => request('/enrollments', { method: 'POST', body: JSON.stringify({ courseId }) }),
   updateProgress: (enrollmentId, progress) => request('/enrollments/' + enrollmentId + '/progress', { method: 'PATCH', body: JSON.stringify({ progress }) }),
 

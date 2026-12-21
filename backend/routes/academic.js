@@ -59,6 +59,21 @@ async function deleteStoredObjects(paths) {
   await Promise.all(paths.filter(Boolean).map((path) => deleteMaterialFile(path).catch(() => {})));
 }
 
+async function inTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // Los administradores pueden gestionar cualquier curso. Un coordinador
 // solo puede gestionar el curso que un administrador le haya asignado.
 const courseScopeQueries = {
@@ -228,11 +243,41 @@ admin.put('/modules/:id', requireCourseScope('id', 'module'), async (req, res) =
 });
 
 admin.delete('/modules/:id', requireCourseScope('id', 'module'), async (req, res) => {
-  const paths = await resourcePathsFor('m.id = $1', [req.params.id]);
-  const deleted = await pool.query('DELETE FROM course_modules WHERE id = $1 RETURNING id', [req.params.id]);
-  if (deleted.rowCount === 0) return res.status(404).json({ error: 'Módulo no encontrado.' });
-  await deleteStoredObjects(paths);
-  res.json({ message: 'Módulo eliminado.' });
+  try {
+    const paths = await inTransaction(async (client) => {
+      const unitRows = await client.query('SELECT id FROM course_units WHERE module_id = $1', [req.params.id]);
+      const unitIds = unitRows.rows.map((row) => row.id);
+      const contentRows = unitIds.length
+        ? await client.query('SELECT id FROM course_contents WHERE unit_id = ANY($1::bigint[])', [unitIds])
+        : { rows: [] };
+      const contentIds = contentRows.rows.map((row) => row.id);
+      let storedPaths = [];
+
+      if (contentIds.length) {
+        const resources = await client.query(
+          'SELECT storage_object_path FROM content_resources WHERE content_id = ANY($1::bigint[])',
+          [contentIds]
+        );
+        storedPaths = resources.rows.map((row) => row.storage_object_path).filter(Boolean);
+        await client.query('DELETE FROM content_resources WHERE content_id = ANY($1::bigint[])', [contentIds]);
+        await client.query('DELETE FROM course_contents WHERE id = ANY($1::bigint[])', [contentIds]);
+      }
+      if (unitIds.length) await client.query('DELETE FROM course_units WHERE id = ANY($1::bigint[])', [unitIds]);
+      const deleted = await client.query('DELETE FROM course_modules WHERE id = $1 RETURNING id', [req.params.id]);
+      if (deleted.rowCount === 0) {
+        const error = new Error('Módulo no encontrado.');
+        error.status = 404;
+        throw error;
+      }
+      return storedPaths;
+    });
+    await deleteStoredObjects(paths);
+    return res.json({ message: 'Módulo eliminado.' });
+  } catch (error) {
+    if (error.status === 404) return res.status(404).json({ error: error.message });
+    console.error('No se pudo eliminar el módulo:', error);
+    return res.status(500).json({ error: 'No se pudo eliminar el módulo y sus contenidos.' });
+  }
 });
 
 // UNIDADES
@@ -268,11 +313,35 @@ admin.put('/units/:id', requireCourseScope('id', 'unit'), async (req, res) => {
 });
 
 admin.delete('/units/:id', requireCourseScope('id', 'unit'), async (req, res) => {
-  const paths = await resourcePathsFor('u.id = $1', [req.params.id]);
-  const deleted = await pool.query('DELETE FROM course_units WHERE id = $1 RETURNING id', [req.params.id]);
-  if (deleted.rowCount === 0) return res.status(404).json({ error: 'Unidad no encontrada.' });
-  await deleteStoredObjects(paths);
-  res.json({ message: 'Unidad eliminada.' });
+  try {
+    const paths = await inTransaction(async (client) => {
+      const contentRows = await client.query('SELECT id FROM course_contents WHERE unit_id = $1', [req.params.id]);
+      const contentIds = contentRows.rows.map((row) => row.id);
+      let storedPaths = [];
+      if (contentIds.length) {
+        const resources = await client.query(
+          'SELECT storage_object_path FROM content_resources WHERE content_id = ANY($1::bigint[])',
+          [contentIds]
+        );
+        storedPaths = resources.rows.map((row) => row.storage_object_path).filter(Boolean);
+        await client.query('DELETE FROM content_resources WHERE content_id = ANY($1::bigint[])', [contentIds]);
+        await client.query('DELETE FROM course_contents WHERE id = ANY($1::bigint[])', [contentIds]);
+      }
+      const deleted = await client.query('DELETE FROM course_units WHERE id = $1 RETURNING id', [req.params.id]);
+      if (deleted.rowCount === 0) {
+        const error = new Error('Unidad no encontrada.');
+        error.status = 404;
+        throw error;
+      }
+      return storedPaths;
+    });
+    await deleteStoredObjects(paths);
+    return res.json({ message: 'Unidad eliminada.' });
+  } catch (error) {
+    if (error.status === 404) return res.status(404).json({ error: error.message });
+    console.error('No se pudo eliminar la unidad:', error);
+    return res.status(500).json({ error: 'No se pudo eliminar la unidad y sus contenidos.' });
+  }
 });
 
 // CONTENIDOS
@@ -332,11 +401,28 @@ admin.put('/contents/:id', requireCourseScope('id', 'content'), async (req, res)
 });
 
 admin.delete('/contents/:id', requireCourseScope('id', 'content'), async (req, res) => {
-  const paths = await pool.query('SELECT storage_object_path FROM content_resources WHERE content_id = $1', [req.params.id]);
-  const deleted = await pool.query('DELETE FROM course_contents WHERE id = $1 RETURNING id', [req.params.id]);
-  if (deleted.rowCount === 0) return res.status(404).json({ error: 'Contenido no encontrado.' });
-  await deleteStoredObjects(paths.rows.map((row) => row.storage_object_path));
-  res.json({ message: 'Contenido eliminado.' });
+  try {
+    const paths = await inTransaction(async (client) => {
+      const resources = await client.query(
+        'SELECT storage_object_path FROM content_resources WHERE content_id = $1',
+        [req.params.id]
+      );
+      await client.query('DELETE FROM content_resources WHERE content_id = $1', [req.params.id]);
+      const deleted = await client.query('DELETE FROM course_contents WHERE id = $1 RETURNING id', [req.params.id]);
+      if (deleted.rowCount === 0) {
+        const error = new Error('Contenido no encontrado.');
+        error.status = 404;
+        throw error;
+      }
+      return resources.rows.map((row) => row.storage_object_path).filter(Boolean);
+    });
+    await deleteStoredObjects(paths);
+    return res.json({ message: 'Contenido eliminado.' });
+  } catch (error) {
+    if (error.status === 404) return res.status(404).json({ error: error.message });
+    console.error('No se pudo eliminar el contenido:', error);
+    return res.status(500).json({ error: 'No se pudo eliminar el contenido y sus recursos.' });
+  }
 });
 
 // RECURSOS

@@ -29,8 +29,8 @@ export default function SobreMi() {
           <h1 className="section-title">Por qué existe SkillCode Panamá</h1>
 
           <p className="about-copy__text">
-            Soy Yeshuah Navarro, estudiante de Ingeniería de Software en la UTP y Técnico Auxiliar en
-            Desarrollo Web en USMA. SkillCode nació como mi propio cuaderno de aprendizaje: un lugar para ordenar lo
+            Soy Yeshuah Navarro, Técnico Auxiliar en Desarrollo Web por la USMA y estudiante de
+            Ingeniería de Software en la UTP. SkillCode nació como mi propio cuaderno de aprendizaje: un lugar para ordenar lo
             que voy entendiendo de programación, matemáticas y del trabajo en equipo, en lugar de
             dejarlo disperso entre apuntes sueltos.
           </p>

@@ -387,3 +387,203 @@
     width: 100%;
   }
 }
+
+
+/* Contenido de texto y recursos interactivos */
+.academic-view__description {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin: 0.75rem 0;
+}
+
+.academic-resource-link {
+  color: #1769c2;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.academic-resource-link:hover {
+  color: #0d4f9b;
+  text-decoration-thickness: 2px;
+}
+
+.academic-resource-link:focus-visible {
+  outline: 2px solid #1769c2;
+  outline-offset: 3px;
+  border-radius: 0.2rem;
+}
+
+
+/* Confirmaciones propias de la aplicación: solo Aceptar y Cancelar. */
+.academic-confirm-modal,
+.academic-pdf-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 25, 22, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.academic-confirm-modal__dialog {
+  display: grid;
+  gap: 1rem;
+  width: min(28rem, 100%);
+  padding: 1.4rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  color: var(--text, #252923);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.22);
+}
+
+.academic-confirm-modal__dialog h2,
+.academic-confirm-modal__dialog p {
+  margin: 0;
+}
+
+.academic-confirm-modal__actions,
+.academic-pdf-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* El botón de confirmación mantiene contraste y solo pasa a rojo al hover. */
+.academic-confirm-modal .btn-danger {
+  color: #fff;
+}
+
+.academic-confirm-modal .btn-danger:hover,
+.academic-confirm-modal .btn-danger:focus-visible {
+  color: #fff;
+}
+
+.academic-resource-link--button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.academic-pdf-modal__dialog {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  width: clamp(34rem, 42vw, 48rem);
+  height: min(56vh, 42rem);
+  min-height: 20rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.9rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.25);
+}
+
+.academic-pdf-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.academic-pdf-modal__header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.academic-pdf-modal__frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  background: #f4f4f4;
+}
+
+@media (max-width: 760px) {
+  .academic-confirm-modal__actions {
+    flex-direction: column-reverse;
+  }
+  .academic-confirm-modal__actions .btn {
+    width: 100%;
+  }
+  .academic-pdf-modal {
+    padding: 0.65rem;
+  }
+  .academic-pdf-modal__dialog {
+    width: min(94vw, 42rem);
+    min-width: 0;
+    height: min(76vh, 44rem);
+    min-height: 16rem;
+    padding: 0.65rem;
+  }
+  .academic-pdf-modal__header {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .academic-pdf-modal__header h2 {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .academic-pdf-modal__actions {
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .academic-pdf-modal__dialog {
+    width: 96vw;
+    height: 72vh;
+  }
+  .academic-pdf-modal__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .academic-pdf-modal__actions {
+    width: 100%;
+  }
+  .academic-pdf-modal__actions .btn {
+    flex: 1;
+  }
+}
+
+
+/* El mismo visor flotante admite documentos PDF e imágenes. */
+.academic-pdf-modal__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  background: #f4f4f4;
+}
+
+.course-progress-summary {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper-deep);
+}
+.course-progress-summary > p {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+.academic-content-completion {
+  margin-top: 0.9rem;
+}

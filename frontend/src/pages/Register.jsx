@@ -12,6 +12,7 @@ export default function Register() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ name: '', email: '', password: '', goal: '' });
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -22,6 +23,12 @@ export default function Register() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+
+    if (form.password !== confirmPassword) {
+      setError('Las contraseñas no coinciden. Verifica ambas antes de crear tu cuenta.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -54,6 +61,10 @@ export default function Register() {
           <div className="field">
             <label htmlFor="password">Contraseña</label>
             <PasswordInput id="password" name="password" required minLength={6} autoComplete="new-password" value={form.password} onChange={handleChange} placeholder="Mínimo 6 caracteres" />
+          </div>
+          <div className="field">
+            <label htmlFor="confirmPassword">Confirmar contraseña</label>
+            <PasswordInput id="confirmPassword" name="confirmPassword" required minLength={6} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repite tu contraseña" />
           </div>
           <div className="field">
             <label htmlFor="goal">¿Qué quieres aprender? (opcional)</label>

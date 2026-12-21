@@ -10,6 +10,11 @@ import CourseCard from '../components/CourseCard.jsx';
 
 export default function Home() {
   const [featured, setFeatured] = useState([]);
+  const [courseCount, setCourseCount] = useState(null);
+  const [categoryCount, setCategoryCount] = useState(null);
+  const [isLoadingFeatured, setIsLoadingFeatured] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const location = useLocation();
 
@@ -21,8 +26,24 @@ export default function Home() {
   }, [location.state?.homeRefresh]);
 
   useEffect(() => {
-    api.getCourses().then((data) => setFeatured(data.courses.slice(0, 3))).catch(() => {});
-  }, []);
+    let cancelled = false;
+    setIsLoadingFeatured(true);
+    setLoadError('');
+    Promise.allSettled([api.getCourses(), api.getCategories()])
+      .then(([courseResult, categoryResult]) => {
+        if (cancelled) return;
+        if (courseResult.status === 'rejected') {
+          setLoadError('No pudimos cargar el catálogo. Comprueba tu conexión e inténtalo de nuevo.');
+          return;
+        }
+        const courseData = courseResult.value;
+        setFeatured(courseData.courses.slice(0, 3));
+        setCourseCount(courseData.courses.length);
+        setCategoryCount(categoryResult.status === 'fulfilled' ? categoryResult.value.categories.length : null);
+      })
+      .finally(() => { if (!cancelled) setIsLoadingFeatured(false); });
+    return () => { cancelled = true; };
+  }, [reloadCount]);
 
   return (
     <>
@@ -51,11 +72,11 @@ export default function Home() {
 
             <div className="hero__meta">
               <div>
-                <div className="hero__meta-value">{featured.length > 0 ? '8+' : '—'}</div>
-                <div className="hero__meta-label">CURSOS ACTIVOS</div>
+                <div className="hero__meta-value">{courseCount === null ? '—' : courseCount}</div>
+                <div className="hero__meta-label">CURSOS DISPONIBLES</div>
               </div>
               <div>
-                <div className="hero__meta-value">4</div>
+                <div className="hero__meta-value">{categoryCount === null ? '—' : categoryCount}</div>
                 <div className="hero__meta-label">ÁREAS DE ESTUDIO</div>
               </div>
               <div>
@@ -104,8 +125,15 @@ export default function Home() {
             <h2 className="section-title">Cursos destacados</h2>
           </div>
 
-          {featured.length === 0 ? (
-            <p className="loading-dots">cargando cursos...</p>
+          {isLoadingFeatured ? (
+            <p className="loading-dots" role="status">Cargando cursos...</p>
+          ) : loadError ? (
+            <div className="empty-state">
+              <p>{loadError}</p>
+              <button type="button" className="btn btn-outline" onClick={() => setReloadCount((count) => count + 1)}>Reintentar</button>
+            </div>
+          ) : featured.length === 0 ? (
+            <div className="empty-state"><p>Estamos preparando los primeros cursos. Vuelve pronto.</p></div>
           ) : (
             <div className="course-grid">
               {featured.map((course) => <CourseCard key={course.id} course={course} />)}

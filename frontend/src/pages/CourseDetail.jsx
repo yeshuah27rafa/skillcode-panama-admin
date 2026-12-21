@@ -8,6 +8,12 @@ import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import '../styles/academic.css';
 
+function getExtraMaterialViewerType(material) {
+  const fileName = String(material.file_name || '');
+  const filePath = String(material.file_path || '');
+  return /\.pdf(?:$|[?#])/i.test(fileName) || /\.pdf(?:$|[?#])/i.test(filePath) ? 'pdf' : 'image';
+}
+
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -19,9 +25,14 @@ export default function CourseDetail() {
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isEnrolling, setIsEnrolling] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  const [enrollmentId, setEnrollmentId] = useState(null);
+  const [completedContentIds, setCompletedContentIds] = useState([]);
+  const [completedModuleIds, setCompletedModuleIds] = useState([]);
+  const [isSavingContentId, setIsSavingContentId] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
+  const [pdfToView, setPdfToView] = useState(null);
 
   useEffect(() => {
     setCourse(null);
@@ -33,23 +44,34 @@ export default function CourseDetail() {
   useEffect(() => {
     setIsFavorite(false);
     setIsSaved(false);
-    if (user === null || !course || course === false) {
-      setIsEnrolled(false);
-      return;
-    }
+    setIsEnrolled(false);
+    setEnrollmentId(null);
+    setCompletedContentIds([]);
+    setCompletedModuleIds([]);
+    if (user === null || !course || course === false) return;
     api.getStudentLibrary().then((data) => {
       const item = data.items.find((entry) => entry.course_id === course.id);
       setIsFavorite(Boolean(item?.is_favorite));
       setIsSaved(Boolean(item?.is_saved));
     }).catch(() => {});
     api.getMyEnrollments().then((data) => {
-      setIsEnrolled(data.enrollments.some((entry) => entry.course.id === course.id));
-    }).catch(() => setIsEnrolled(false));
+      const enrollment = data.enrollments.find((entry) => entry.course.id === course.id);
+      setIsEnrolled(Boolean(enrollment));
+      setEnrollmentId(enrollment?.enrollmentId ?? null);
+      if (enrollment) {
+        api.getCourseProgress(course.id)
+          .then((progress) => {
+            setCompletedContentIds(progress.completedContentIds || []);
+            setCompletedModuleIds(progress.completedModuleIds || []);
+          })
+          .catch(() => {});
+      }
+    }).catch(() => { setIsEnrolled(false); setEnrollmentId(null); });
   }, [user, course]);
 
   async function updateLibrary(patch) {
     if (user === null) {
-      navigate('/ingresar', { state: { from: '/cursos/' + slug } });
+      navigate('/biblioteca');
       return;
     }
     setIsSavingLibrary(true);
@@ -76,13 +98,32 @@ export default function CourseDetail() {
     setStatus({ type: null, message: '' });
 
     try {
-      await api.enroll(course.id);
+      const enrollment = await api.enroll(course.id);
       setIsEnrolled(true);
-      setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes verlo en tu panel "Mis cursos".' });
+      setEnrollmentId(enrollment.enrollmentId);
+      setCompletedContentIds([]);
+      setCompletedModuleIds([]);
+      setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes registrar tu avance en cada lección.' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
     } finally {
       setIsEnrolling(false);
+    }
+  }
+
+  async function handleToggleContent(contentId, completed) {
+    if (!enrollmentId) return;
+    setIsSavingContentId(contentId);
+    setStatus({ type: null, message: '' });
+    try {
+      const data = await api.updateContentProgress(enrollmentId, contentId, completed);
+      setCompletedContentIds(data.completedContentIds || []);
+      setCompletedModuleIds(data.completedModuleIds || []);
+      setStatus({ type: 'success', message: 'Tu progreso se actualizó correctamente.' });
+    } catch (err) {
+      setStatus({ type: 'error', message: err.message });
+    } finally {
+      setIsSavingContentId(null);
     }
   }
 
@@ -101,6 +142,20 @@ export default function CourseDetail() {
     );
   }
 
+  const moduleStats = modules.map((module) => {
+    const contentIds = module.units.flatMap((unit) => unit.contents.map((content) => Number(content.id)));
+    const completedLessons = contentIds.filter((contentId) => completedContentIds.includes(contentId)).length;
+    return {
+      id: Number(module.id),
+      totalLessons: contentIds.length,
+      completedLessons
+    };
+  });
+  const eligibleModules = moduleStats.filter((module) => module.totalLessons > 0);
+  const totalModules = eligibleModules.length;
+  const completedModules = eligibleModules.filter((module) => module.completedLessons === module.totalLessons).length;
+  const completionPercentage = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
+
   return (
     <section className="page-section">
       <div className="container">
@@ -110,7 +165,7 @@ export default function CourseDetail() {
             <h1 className="course-detail__title">{course.title}</h1>
             <div className="course-detail__meta">
               <span className="tag">{course.level}</span>
-              <span className="tag">{course.duration_hours} horas</span>
+              {course.duration_hours != null && <span className="tag">{course.duration_hours} horas</span>}
               <span className="tag">{course.syllabus.length} módulos</span>
             </div>
           </div>
@@ -121,6 +176,15 @@ export default function CourseDetail() {
             <p className="section-desc" style={{ maxWidth: 'none', marginBottom: 'var(--sp-4)' }}>{course.description}</p>
 
             <h2 className="section-title" style={{ fontSize: '1.4rem' }}>Contenido del curso</h2>
+            {isEnrolled && totalModules > 0 && (
+              <div className="course-progress-summary">
+                <div className="progress-label"><span>Tu progreso por módulos</span><strong>{completionPercentage}%</strong></div>
+                <div className="progress-track" role="progressbar" aria-valuenow={completionPercentage} aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del curso">
+                  <div className="progress-fill" style={{ width: completionPercentage + '%' }}></div>
+                </div>
+                <p>{completedModules} de {totalModules} módulos completados</p>
+              </div>
+            )}
             {modules.length > 0 ? (
               <div className="academic-view">
                 {modules.map((module, moduleIndex) => (
@@ -128,10 +192,15 @@ export default function CourseDetail() {
                     <summary>
                       <span className="academic-view__number">Módulo {String(moduleIndex + 1).padStart(2, '0')}</span>
                       <strong>{module.title}</strong>
+                      <span>
+                        {moduleStats[moduleIndex].totalLessons > 0
+                          ? 'Lecciones completadas: ' + moduleStats[moduleIndex].completedLessons + ' de ' + moduleStats[moduleIndex].totalLessons
+                          : 'Contenidos en preparación'}
+                      </span>
                     </summary>
                     {module.description && <p className="academic-view__description">{module.description}</p>}
-                    {module.units.length === 0 ? (
-                      <p className="academic-view__empty">Los contenidos de este módulo se están preparando.</p>
+                    {moduleStats[moduleIndex].totalLessons === 0 ? (
+                      <p className="academic-view__empty">Tus contenidos se están preparando.</p>
                     ) : (
                       <div className="academic-view__units">
                         {module.units.map((unit, unitIndex) => (
@@ -142,7 +211,7 @@ export default function CourseDetail() {
                             </summary>
                             {unit.description && <p className="academic-view__description">{unit.description}</p>}
                             {unit.contents.length === 0 ? (
-                              <p className="academic-view__empty">Todavía no hay lecciones en esta unidad.</p>
+                              <p className="academic-view__empty">El contenido de esta unidad se está preparando.</p>
                             ) : (
                               <div className="academic-view__contents">
                                 {unit.contents.map((content) => (
@@ -159,10 +228,25 @@ export default function CourseDetail() {
                                         {content.resources.map((resource) => (
                                           <li key={resource.id}>
                                             <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            <a href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            {resource.resource_type === 'pdf' || resource.resource_type === 'image' ? (
+                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.external_url, title: resource.title, type: resource.resource_type })}>{resource.title} · Ver {resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
+                                            ) : (
+                                              <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            )}
                                           </li>
                                         ))}
                                       </ul>
+                                    )}
+                                    {isEnrolled && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm-like academic-content-completion"
+                                        aria-pressed={completedContentIds.includes(Number(content.id))}
+                                        disabled={isSavingContentId === content.id}
+                                        onClick={() => handleToggleContent(content.id, !completedContentIds.includes(Number(content.id)))}
+                                      >
+                                        {isSavingContentId === content.id ? 'Guardando...' : completedContentIds.includes(Number(content.id)) ? 'Marcar como pendiente' : 'Marcar como completada'}
+                                      </button>
                                     )}
                                   </article>
                                 ))}
@@ -188,7 +272,7 @@ export default function CourseDetail() {
 
             {materials.length > 0 && (
               <>
-                <h2 className="section-title" style={{ fontSize: '1.4rem', marginTop: 'var(--sp-5)' }}>Materiales</h2>
+                <h2 className="section-title" style={{ fontSize: '1.4rem', marginTop: 'var(--sp-5)' }}>Materiales extra</h2>
                 <div className="materials-list">
                   {materials.map((material) => (
                     <div className="material-item" key={material.id}>
@@ -199,10 +283,20 @@ export default function CourseDetail() {
                         <h4>{material.title}</h4>
                         {material.type === 'text' && <p>{material.body}</p>}
                         {material.type === 'file' && (
-                          <a href={material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
+                          <button
+                            type="button"
+                            className="academic-resource-link academic-resource-link--button"
+                            onClick={() => setPdfToView({
+                              url: material.file_path,
+                              title: material.title,
+                              type: getExtraMaterialViewerType(material)
+                            })}
+                          >
+                            Ver {getExtraMaterialViewerType(material) === 'pdf' ? 'PDF' : 'imagen'}: {material.file_name}
+                          </button>
                         )}
                         {material.type === 'link' && (
-                          <a href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
+                          <a className="academic-resource-link" href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
                         )}
                       </div>
                     </div>
@@ -217,10 +311,12 @@ export default function CourseDetail() {
               <span className="enroll-card__label">Nivel</span>
               <span className="enroll-card__value">{course.level}</span>
             </div>
-            <div className="enroll-card__row">
-              <span className="enroll-card__label">Duración</span>
-              <span className="enroll-card__value">{course.duration_hours} horas</span>
-            </div>
+            {course.duration_hours != null && (
+              <div className="enroll-card__row">
+                <span className="enroll-card__label">Duración</span>
+                <span className="enroll-card__value">{course.duration_hours} horas</span>
+              </div>
+            )}
             <div className="enroll-card__row">
               <span className="enroll-card__label">Categoría</span>
               <span className="enroll-card__value">{course.category}</span>
@@ -251,6 +347,26 @@ export default function CourseDetail() {
           </aside>
         </div>
       </div>
+      {pdfToView && (
+        <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setPdfToView(null);
+        }}>
+          <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
+            <header className="academic-pdf-modal__header">
+              <h2 id="academic-pdf-title">{pdfToView.title}</h2>
+              <div className="academic-pdf-modal__actions">
+                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
+                <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
+              </div>
+            </header>
+            {pdfToView.type === 'image' ? (
+              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
+            ) : (
+              <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
+            )}
+          </section>
+        </div>
+      )}
     </section>
   );
 }

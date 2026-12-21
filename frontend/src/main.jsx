@@ -14,14 +14,6 @@ import './styles/layout.css';
 import './styles/hero.css';
 import './styles/sections.css';
 
-const verificationCode = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION;
-if (verificationCode) {
-  const verificationMeta = document.createElement('meta');
-  verificationMeta.name = 'google-site-verification';
-  verificationMeta.content = verificationCode;
-  document.head.appendChild(verificationMeta);
-}
-
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

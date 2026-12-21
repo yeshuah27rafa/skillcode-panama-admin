@@ -18,6 +18,7 @@ export default function Courses() {
 
   function handleHintPointerDown(event) {
     if (!filtersRef.current) return;
+    event.preventDefault();
     dragRef.current = { x: event.clientX, scrollLeft: filtersRef.current.scrollLeft, pointerId: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
   }

@@ -558,3 +558,16 @@
     flex: 1;
   }
 }
+
+
+/* El mismo visor flotante admite documentos PDF e imágenes. */
+.academic-pdf-modal__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  background: #f4f4f4;
+}

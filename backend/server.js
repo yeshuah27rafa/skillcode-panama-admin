@@ -14,6 +14,7 @@ import adminRoutes from './routes/admin.js';
 import academicRoutes from './routes/academic.js';
 import studentRoutes from './routes/student.js';
 import coordinatorRoutes from './routes/coordinator.js';
+import seoRoutes from './routes/seo.js';
 import { checkStorage } from './storage.js';
 
 // Asegura que las migraciones académicas estén aplicadas antes de servir rutas.
@@ -25,6 +26,8 @@ const PORT = process.env.PORT || 4000;
 
 app.use(cors());
 app.use(express.json());
+
+app.use('/api/seo', seoRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'skillcode-backend' });

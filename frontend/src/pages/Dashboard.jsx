@@ -49,7 +49,7 @@ export default function Dashboard() {
                 <h3 className="enrollment-card__title dashboard-course-card__title" title={item.course.title}>{item.course.title}</h3>
                 <div className="enrollment-card__meta dashboard-course-card__meta">{item.course.durationHours != null ? item.course.durationHours + " h · " : ""}{item.course.level}</div>
 
-                {item.totalContents > 0 ? (
+                {item.totalModules > 0 ? (
                   <>
                     <div className="progress-label">
                       <span>Módulos completados</span>

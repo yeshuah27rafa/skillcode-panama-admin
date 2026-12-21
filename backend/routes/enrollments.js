@@ -274,28 +274,33 @@ router.patch('/:id/contents/:contentId', async (req, res) => {
   });
 });
 
-// Compatibilidad con clientes anteriores; el panel ya no incrementa progreso manualmente.
+// Compatibilidad con clientes anteriores. El progreso ya no se acepta desde el cliente:
+// se deriva exclusivamente de las lecciones publicadas que el estudiante completó.
 router.patch('/:id/progress', async (req, res) => {
-  const { progress } = req.body;
-
-  if (progress === undefined || progress < 0 || progress > 100) {
-    res.status(400).json({ error: 'El progreso debe ser un número entre 0 y 100.' });
-    return;
+  const enrollmentId = Number(req.params.id);
+  if (!Number.isInteger(enrollmentId) || enrollmentId <= 0) {
+    return res.status(400).json({ error: 'Inscripción inválida.' });
   }
 
   const enrollment = await pool.query(
-    'SELECT * FROM enrollments WHERE id = $1 AND user_id = $2',
-    [req.params.id, req.user.id]
+    'SELECT id, course_id FROM enrollments WHERE id = $1 AND user_id = $2',
+    [enrollmentId, req.user.id]
   );
-  if (enrollment.rows.length === 0) {
-    res.status(404).json({ error: 'Inscripción no encontrada.' });
-    return;
+  if (enrollment.rowCount === 0) {
+    return res.status(404).json({ error: 'Inscripción no encontrada.' });
   }
 
-  const status = progress >= 100 ? 'completado' : 'activo';
-  await pool.query('UPDATE enrollments SET progress = $1, status = $2 WHERE id = $3', [progress, status, req.params.id]);
+  const progress = await getCourseProgress(req.user.id, enrollment.rows[0].course_id);
+  const status = progress.totalModules > 0 && progress.progress === 100 ? 'completado' : 'activo';
+  await pool.query(
+    'UPDATE enrollments SET progress = $1, status = $2 WHERE id = $3',
+    [progress.progress, status, enrollmentId]
+  );
 
-  res.json({ message: 'Progreso actualizado.' });
+  res.json({
+    progress: progress.progress,
+    message: 'El progreso se calcula a partir de las lecciones completadas.'
+  });
 });
 
 export default router;

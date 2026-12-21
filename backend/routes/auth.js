@@ -11,6 +11,53 @@ import { logActivity } from '../activity.js';
 
 const router = Router();
 
+// Límite básico de intentos fallidos por IP y endpoint.
+// En el servicio actual de una sola instancia evita fuerza bruta casual;
+// para varias instancias debe complementarse con un rate limiter compartido.
+const authAttemptBuckets = new Map();
+const AUTH_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_ATTEMPT_LIMIT = 10;
+let authRequestCount = 0;
+
+function rateLimitAuth(req, res, next) {
+  const now = Date.now();
+  const key = (req.ip || req.socket.remoteAddress || 'unknown') + ':' + req.path;
+  const bucket = authAttemptBuckets.get(key);
+
+  if (bucket && bucket.resetAt > now && bucket.count >= AUTH_ATTEMPT_LIMIT) {
+    res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+    return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' });
+  }
+
+  res.once('finish', () => {
+    if (![400, 401, 409].includes(res.statusCode)) {
+      if (res.statusCode < 400) authAttemptBuckets.delete(key);
+      return;
+    }
+
+    const finishedAt = Date.now();
+    const current = authAttemptBuckets.get(key);
+    const nextBucket = !current || current.resetAt <= finishedAt
+      ? { count: 1, resetAt: finishedAt + AUTH_ATTEMPT_WINDOW_MS }
+      : { count: current.count + 1, resetAt: current.resetAt };
+
+    authAttemptBuckets.delete(key);
+    authAttemptBuckets.set(key, nextBucket);
+    authRequestCount += 1;
+
+    if (authRequestCount % 100 === 0) {
+      for (const [attemptKey, attempt] of authAttemptBuckets) {
+        if (attempt.resetAt <= finishedAt) authAttemptBuckets.delete(attemptKey);
+      }
+    }
+    while (authAttemptBuckets.size > 10000) {
+      authAttemptBuckets.delete(authAttemptBuckets.keys().next().value);
+    }
+  });
+
+  next();
+}
+
 function signToken(user) {
   return jwt.sign({ id: user.id, name: user.name, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
 }
@@ -19,7 +66,7 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, goal: user.goal, role: user.role };
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', rateLimitAuth, async (req, res) => {
   const { name, email, password, goal } = req.body;
 
   if (name === undefined || email === undefined || password === undefined) {
@@ -59,7 +106,7 @@ router.post('/register', async (req, res) => {
   res.status(201).json({ token: token, user: publicUser(user) });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', rateLimitAuth, async (req, res) => {
   const { email, password } = req.body;
 
   if (email === undefined || password === undefined) {

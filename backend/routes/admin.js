@@ -426,6 +426,11 @@ router.put('/users/:id', async (req, res) => {
     return;
   }
 
+  if (isMainAdmin(target.email) && email !== target.email) {
+    res.status(400).json({ error: 'Para cambiar el correo de la cuenta principal, primero actualiza ADMIN_EMAIL en el entorno del backend.' });
+    return;
+  }
+
   if (email !== target.email) {
     const taken = await pool.query('SELECT id FROM users WHERE email = $1 AND id != $2', [email, target.id]);
     if (taken.rows.length > 0) {

@@ -12,18 +12,23 @@ export default function Courses() {
   const [activeCategory, setActiveCategory] = useState('Todas');
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
   const [displayLimit, setDisplayLimit] = useState(3);
   useEffect(() => {
     api.getCategories().then((data) => setCategories(data.categories)).catch(() => {});
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     setIsLoading(true);
+    setLoadError('');
     api.getCourses(activeCategory)
-      .then((data) => { setCourses(data.courses); setDisplayLimit(3); })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
-  }, [activeCategory]);
+      .then((data) => { if (!cancelled) { setCourses(data.courses); setDisplayLimit(3); } })
+      .catch(() => { if (!cancelled) setLoadError('No pudimos conectar con el catálogo. Revisa tu conexión e inténtalo nuevamente.'); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeCategory, reloadCount]);
 
   const visibleCourses = courses.filter((course) =>
     (course.title || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -76,7 +81,13 @@ export default function Courses() {
 
 
         {isLoading ? (
-          <p className="loading-dots">cargando catálogo...</p>
+          <p className="loading-dots" role="status">Cargando catálogo...</p>
+        ) : loadError ? (
+          <div className="empty-state">
+            <div className="empty-state__title">No se pudo cargar el catálogo</div>
+            <p>{loadError}</p>
+            <button type="button" className="btn btn-outline" onClick={() => setReloadCount((count) => count + 1)}>Reintentar</button>
+          </div>
         ) : visibleCourses.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state__title">Sin resultados</div>
@@ -87,7 +98,7 @@ export default function Courses() {
             {displayedCourses.map((course) => <CourseCard key={course.id} course={course} />)}
           </div>
         )}
-        {!isLoading && visibleCourses.length > 3 && (
+        {!isLoading && !loadError && visibleCourses.length > 3 && (
           <div className="catalog__load-more">
             <div className="catalog__load-more-actions">
               {displayLimit < visibleCourses.length && (

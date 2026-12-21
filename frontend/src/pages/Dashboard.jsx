@@ -20,12 +20,6 @@ export default function Dashboard() {
 
   const displayedEnrollments = showAllEnrollments ? (enrollments || []) : (enrollments || []).slice(0, 2);
 
-  async function handleProgress(enrollmentId, nextProgress) {
-    await api.updateProgress(enrollmentId, nextProgress).catch(() => {});
-    setEnrollments((current) =>
-      current.map((item) => item.enrollmentId === enrollmentId ? { ...item, progress: nextProgress } : item)
-    );
-  }
 
   return (
     <section className="page-section">
@@ -53,20 +47,24 @@ export default function Dashboard() {
               <div className="enrollment-card dashboard-course-card" key={item.enrollmentId}>
                 <span className="tag tag--brand">{item.course.category}</span>
                 <h3 className="enrollment-card__title dashboard-course-card__title" title={item.course.title}>{item.course.title}</h3>
-                <div className="enrollment-card__meta dashboard-course-card__meta">{item.course.durationHours} h · {item.course.level}</div>
+                <div className="enrollment-card__meta dashboard-course-card__meta">{item.course.durationHours != null ? item.course.durationHours + " h · " : ""}{item.course.level}</div>
 
-                <div className="progress-label">
-                  <span>Progreso</span>
-                  <span>{item.progress}%</span>
-                </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: item.progress + '%' }}></div>
-                </div>
+                {item.totalContents > 0 ? (
+                  <>
+                    <div className="progress-label">
+                      <span>Lecciones completadas</span>
+                      <span>{item.progress}%</span>
+                    </div>
+                    <div className="progress-track" role="progressbar" aria-valuenow={item.progress} aria-valuemin="0" aria-valuemax="100" aria-label={'Progreso de ' + item.course.title}>
+                      <div className="progress-fill" style={{ width: item.progress + '%' }}></div>
+                    </div>
+                    <p className="enrollment-card__meta">{item.completedContents} de {item.totalContents} lecciones completadas</p>
+                  </>
+                ) : (
+                  <p className="enrollment-card__meta">El seguimiento estará disponible cuando el curso tenga lecciones publicadas.</p>
+                )}
 
                 <div className="dashboard-course-card__actions">
-                  <button type="button" className="btn btn-outline btn-sm-like" onClick={() => handleProgress(item.enrollmentId, Math.min(item.progress + 25, 100))}>
-                    + Avanzar módulo
-                  </button>
                   <Link to={'/cursos/' + item.course.slug} className="btn btn-outline">Ver curso</Link>
                 </div>
               </div>

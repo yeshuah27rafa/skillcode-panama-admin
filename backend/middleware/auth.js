@@ -6,7 +6,11 @@
 import jwt from 'jsonwebtoken';
 import pool from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'skillcode-dev-secret-cambiar-en-produccion';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET es obligatorio. Configura un secreto fuerte en el entorno antes de iniciar la API.');
+}
 
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization;

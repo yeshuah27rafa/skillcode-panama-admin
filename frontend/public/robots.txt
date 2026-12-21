@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /coordinacion
+Disallow: /dashboard
+Disallow: /biblioteca
+Disallow: /ingresar
+Disallow: /registro
+
+Sitemap: https://skillcodepanama.vercel.app/sitemap.xml

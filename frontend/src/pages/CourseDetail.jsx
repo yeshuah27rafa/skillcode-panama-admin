@@ -19,6 +19,9 @@ export default function CourseDetail() {
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isEnrolling, setIsEnrolling] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  const [enrollmentId, setEnrollmentId] = useState(null);
+  const [completedContentIds, setCompletedContentIds] = useState([]);
+  const [isSavingContentId, setIsSavingContentId] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
@@ -34,18 +37,25 @@ export default function CourseDetail() {
   useEffect(() => {
     setIsFavorite(false);
     setIsSaved(false);
-    if (user === null || !course || course === false) {
-      setIsEnrolled(false);
-      return;
-    }
+    setIsEnrolled(false);
+    setEnrollmentId(null);
+    setCompletedContentIds([]);
+    if (user === null || !course || course === false) return;
     api.getStudentLibrary().then((data) => {
       const item = data.items.find((entry) => entry.course_id === course.id);
       setIsFavorite(Boolean(item?.is_favorite));
       setIsSaved(Boolean(item?.is_saved));
     }).catch(() => {});
     api.getMyEnrollments().then((data) => {
-      setIsEnrolled(data.enrollments.some((entry) => entry.course.id === course.id));
-    }).catch(() => setIsEnrolled(false));
+      const enrollment = data.enrollments.find((entry) => entry.course.id === course.id);
+      setIsEnrolled(Boolean(enrollment));
+      setEnrollmentId(enrollment?.enrollmentId ?? null);
+      if (enrollment) {
+        api.getCourseProgress(course.id)
+          .then((progress) => setCompletedContentIds(progress.completedContentIds || []))
+          .catch(() => {});
+      }
+    }).catch(() => { setIsEnrolled(false); setEnrollmentId(null); });
   }, [user, course]);
 
   async function updateLibrary(patch) {
@@ -77,13 +87,30 @@ export default function CourseDetail() {
     setStatus({ type: null, message: '' });
 
     try {
-      await api.enroll(course.id);
+      const enrollment = await api.enroll(course.id);
       setIsEnrolled(true);
-      setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes verlo en tu panel "Mis cursos".' });
+      setEnrollmentId(enrollment.enrollmentId);
+      setCompletedContentIds([]);
+      setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes registrar tu avance en cada lección.' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
     } finally {
       setIsEnrolling(false);
+    }
+  }
+
+  async function handleToggleContent(contentId, completed) {
+    if (!enrollmentId) return;
+    setIsSavingContentId(contentId);
+    setStatus({ type: null, message: '' });
+    try {
+      const data = await api.updateContentProgress(enrollmentId, contentId, completed);
+      setCompletedContentIds(data.completedContentIds || []);
+      setStatus({ type: 'success', message: 'Tu progreso se actualizó correctamente.' });
+    } catch (err) {
+      setStatus({ type: 'error', message: err.message });
+    } finally {
+      setIsSavingContentId(null);
     }
   }
 
@@ -101,6 +128,10 @@ export default function CourseDetail() {
       </div>
     );
   }
+
+  const totalContents = modules.reduce((total, module) => total + module.units.reduce((unitTotal, unit) => unitTotal + unit.contents.length, 0), 0);
+  const completedCount = completedContentIds.length;
+  const completionPercentage = totalContents > 0 ? Math.round((completedCount / totalContents) * 100) : 0;
 
   return (
     <section className="page-section">
@@ -122,6 +153,15 @@ export default function CourseDetail() {
             <p className="section-desc" style={{ maxWidth: 'none', marginBottom: 'var(--sp-4)' }}>{course.description}</p>
 
             <h2 className="section-title" style={{ fontSize: '1.4rem' }}>Contenido del curso</h2>
+            {isEnrolled && totalContents > 0 && (
+              <div className="course-progress-summary">
+                <div className="progress-label"><span>Tu progreso</span><strong>{completionPercentage}%</strong></div>
+                <div className="progress-track" role="progressbar" aria-valuenow={completionPercentage} aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del curso">
+                  <div className="progress-fill" style={{ width: completionPercentage + '%' }}></div>
+                </div>
+                <p>{completedCount} de {totalContents} lecciones completadas</p>
+              </div>
+            )}
             {modules.length > 0 ? (
               <div className="academic-view">
                 {modules.map((module, moduleIndex) => (
@@ -168,6 +208,17 @@ export default function CourseDetail() {
                                           </li>
                                         ))}
                                       </ul>
+                                    )}
+                                    {isEnrolled && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm-like academic-content-completion"
+                                        aria-pressed={completedContentIds.includes(Number(content.id))}
+                                        disabled={isSavingContentId === content.id}
+                                        onClick={() => handleToggleContent(content.id, !completedContentIds.includes(Number(content.id)))}
+                                      >
+                                        {isSavingContentId === content.id ? 'Guardando...' : completedContentIds.includes(Number(content.id)) ? 'Marcar como pendiente' : 'Marcar como completada'}
+                                      </button>
                                     )}
                                   </article>
                                 ))}

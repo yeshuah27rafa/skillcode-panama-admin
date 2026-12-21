@@ -49,7 +49,7 @@ export default function CourseDetail() {
 
   async function updateLibrary(patch) {
     if (user === null) {
-      navigate('/ingresar', { state: { from: '/cursos/' + slug } });
+      navigate('/biblioteca');
       return;
     }
     setIsSavingLibrary(true);

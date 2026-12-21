@@ -15,6 +15,7 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -24,6 +25,11 @@ export default function Register() {
     event.preventDefault();
     setError('');
 
+    if (!privacyConsent) {
+      setError('Debes leer y aceptar el aviso de privacidad para crear tu cuenta.');
+      return;
+    }
+
     if (form.password !== confirmPassword) {
       setError('Las contraseñas no coinciden. Verifica ambas antes de crear tu cuenta.');
       return;
@@ -32,7 +38,7 @@ export default function Register() {
     setIsSubmitting(true);
 
     try {
-      await register(form);
+      await register({ ...form, privacyConsent: true });
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
@@ -69,6 +75,22 @@ export default function Register() {
           <div className="field">
             <label htmlFor="goal">¿Qué quieres aprender? (opcional)</label>
             <input id="goal" name="goal" type="text" value={form.goal} onChange={handleChange} placeholder="Ej. programación desde cero" />
+          </div>
+
+          <div className="field">
+            <label htmlFor="privacyConsent" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', fontWeight: 400, lineHeight: 1.5 }}>
+              <input
+                id="privacyConsent"
+                type="checkbox"
+                required
+                checked={privacyConsent}
+                onChange={(event) => setPrivacyConsent(event.target.checked)}
+                style={{ width: 'auto', flex: '0 0 auto', marginTop: '0.2rem' }}
+              />
+              <span>
+                He leído el <Link to="/privacidad">Aviso de privacidad</Link> y autorizo el tratamiento de mis datos para crear y administrar mi cuenta y prestar los servicios de SkillCode Panamá.
+              </span>
+            </label>
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>

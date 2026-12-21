@@ -139,9 +139,11 @@ jobs:
           LEGACY_MODULE_COUNT=$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM course_modules WHERE legacy_syllabus_index IS NOT NULL' | tr -d '[:space:]')
           MIGRATION_COUNT=$(psql "$DATABASE_URL" -tAc 'SELECT COUNT(*) FROM schema_migrations' | tr -d '[:space:]')
           STORAGE_PATH=$(psql "$DATABASE_URL" -tAc 'SELECT storage_object_path FROM content_resources WHERE id = 1' | tr -d '[:space:]')
-          echo "Módulos: $MODULE_COUNT; módulos heredados: $LEGACY_MODULE_COUNT; migraciones: $MIGRATION_COUNT"
+          CONSENT_COLUMNS=$(psql "$DATABASE_URL" -tAc "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name IN ('privacy_notice_version', 'privacy_consent_at')" | tr -d '[:space:]')
+          echo "Módulos: $MODULE_COUNT; módulos heredados: $LEGACY_MODULE_COUNT; migraciones: $MIGRATION_COUNT; columnas de consentimiento: $CONSENT_COLUMNS"
           test "$MODULE_COUNT" = "3"
           test "$LEGACY_MODULE_COUNT" = "2"
-          test "$MIGRATION_COUNT" = "6"
+          test "$MIGRATION_COUNT" = "7"
+          test "$CONSENT_COLUMNS" = "2"
           test "$STORAGE_PATH" = "legacy/material.pdf"
         working-directory: backend

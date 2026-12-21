@@ -10,6 +10,7 @@ import { requireAuth, JWT_SECRET } from '../middleware/auth.js';
 import { logActivity } from '../activity.js';
 
 const router = Router();
+const PRIVACY_NOTICE_VERSION = '2026-12-21';
 
 // Límite básico de intentos fallidos por IP y endpoint.
 // En el servicio actual de una sola instancia evita fuerza bruta casual;
@@ -67,7 +68,7 @@ function publicUser(user) {
 }
 
 router.post('/register', rateLimitAuth, async (req, res) => {
-  const { name, email, password, goal } = req.body;
+  const { name, email, password, goal, privacyConsent } = req.body;
 
   if (name === undefined || email === undefined || password === undefined) {
     res.status(400).json({ error: 'Nombre, correo y contraseña son obligatorios.' });
@@ -76,6 +77,11 @@ router.post('/register', rateLimitAuth, async (req, res) => {
 
   if (String(password).length < 6) {
     res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+    return;
+  }
+
+  if (privacyConsent !== true) {
+    res.status(400).json({ error: 'Debes aceptar el aviso de privacidad para crear tu cuenta.' });
     return;
   }
 
@@ -92,10 +98,11 @@ router.post('/register', rateLimitAuth, async (req, res) => {
   const role = (adminEmail !== undefined && normalizedEmail === adminEmail.toLowerCase().trim()) ? 'admin' : 'student';
 
   const inserted = await pool.query(
-    `INSERT INTO users (name, email, password_hash, goal, role)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO users
+       (name, email, password_hash, goal, role, privacy_notice_version, privacy_consent_at)
+     VALUES ($1, $2, $3, $4, $5, $6, now())
      RETURNING *`,
-    [name.trim(), normalizedEmail, passwordHash, goal || null, role]
+    [name.trim(), normalizedEmail, passwordHash, goal || null, role, PRIVACY_NOTICE_VERSION]
   );
 
   const user = inserted.rows[0];

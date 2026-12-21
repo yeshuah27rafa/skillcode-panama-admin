@@ -1622,3 +1622,17 @@
   .analytics-consent__actions { margin-top: 0.85rem; }
   .analytics-consent__actions .btn { flex: 1 1 auto; padding-inline: 0.75rem; }
 }
+
+.footer__privacy-settings {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

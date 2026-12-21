@@ -52,16 +52,16 @@ export default function Dashboard() {
                 {item.totalContents > 0 ? (
                   <>
                     <div className="progress-label">
-                      <span>Lecciones completadas</span>
+                      <span>Módulos completados</span>
                       <span>{item.progress}%</span>
                     </div>
                     <div className="progress-track" role="progressbar" aria-valuenow={item.progress} aria-valuemin="0" aria-valuemax="100" aria-label={'Progreso de ' + item.course.title}>
                       <div className="progress-fill" style={{ width: item.progress + '%' }}></div>
                     </div>
-                    <p className="enrollment-card__meta">{item.completedContents} de {item.totalContents} lecciones completadas</p>
+                    <p className="enrollment-card__meta">{item.completedModules} de {item.totalModules} módulos completados</p>
                   </>
                 ) : (
-                  <p className="enrollment-card__meta">El seguimiento estará disponible cuando el curso tenga lecciones publicadas.</p>
+                  <p className="enrollment-card__meta">El seguimiento estará disponible cuando el curso tenga módulos con lecciones publicadas.</p>
                 )}
 
                 <div className="dashboard-course-card__actions">

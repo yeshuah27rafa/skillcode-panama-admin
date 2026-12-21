@@ -41,6 +41,7 @@ router.get('/me', async (req, res) => {
              WHERE m.course_id = courses.id AND cc.is_published = TRUE) AS total_contents,
             (SELECT COUNT(*)::int
              FROM student_content_progress p
+             JOIN course_contents tracked_content ON tracked_content.id = p.content_id AND tracked_content.is_published = TRUE
              WHERE p.user_id = enrollments.user_id AND p.course_id = courses.id) AS completed_contents
      FROM enrollments
      JOIN courses ON courses.id = enrollments.course_id
@@ -197,7 +198,10 @@ router.patch('/:id/contents/:contentId', async (req, res) => {
   );
 
   const completedRows = await pool.query(
-    'SELECT content_id FROM student_content_progress WHERE user_id = $1 AND course_id = $2',
+    `SELECT p.content_id
+     FROM student_content_progress p
+     JOIN course_contents cc ON cc.id = p.content_id AND cc.is_published = TRUE
+     WHERE p.user_id = $1 AND p.course_id = $2`,
     [req.user.id, courseId]
   );
 

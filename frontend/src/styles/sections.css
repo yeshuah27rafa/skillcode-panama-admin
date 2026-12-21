@@ -454,7 +454,7 @@
   gap: var(--sp-3);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
   padding: 0.25rem 0 0.85rem;
   scrollbar-width: thin;
 }
@@ -1579,41 +1579,6 @@
 }
 
 
-
-/* Desplazamiento accesible desde la propia indicación visual. */
-.catalog__scroll-hint,
-.library-section__scroll-hint {
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: pan-y;
-}
-.catalog__scroll-hint:active,
-.library-section__scroll-hint:active { cursor: grabbing; }
-.catalog__scroll-hint-arrow,
-.library-section__scroll-hint span {
-  display: inline-block;
-  white-space: nowrap;
-  letter-spacing: -0.18em;
-  animation: scroll-hint-flow 1.25s ease-in-out infinite;
-}
-@keyframes scroll-hint-flow {
-  0%, 100% { transform: translateX(0); opacity: 0.75; }
-  50% { transform: translateX(4px); opacity: 1; }
-}
-.library-section__scroll-hint { margin-top: 0.35rem; }
-
-
-/* La indicación es una superficie de arrastre real, no solo texto decorativo. */
-.catalog__scroll-hint,
-.library-section__scroll-hint {
-  touch-action: none;
-  cursor: grab;
-}
-.catalog__scroll-hint:active,
-.library-section__scroll-hint:active {
-  cursor: grabbing;
-}
 
 /* En biblioteca: desde 2 cursos en móvil; desde 4 en escritorio. */
 @media (min-width: 721px) {

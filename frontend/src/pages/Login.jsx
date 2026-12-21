@@ -57,6 +57,9 @@ export default function Login() {
           <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
             {isSubmitting ? 'Ingresando...' : 'Ingresar'}
           </button>
+          <div className="auth-card__footer">
+            ¿Olvidaste tu contraseña? <a href="mailto:skillcodepanama@gmail.com?subject=Solicitud%20de%20recuperaci%C3%B3n%20de%20acceso%20a%20SkillCode">Consulta a administración</a>
+          </div>
         </form>
 
         <div className="auth-card__footer">

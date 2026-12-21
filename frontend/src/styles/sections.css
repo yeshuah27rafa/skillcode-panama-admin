@@ -1602,3 +1602,23 @@
   50% { transform: translateX(4px); opacity: 1; }
 }
 .library-section__scroll-hint { margin-top: 0.35rem; }
+
+
+/* La indicación es una superficie de arrastre real, no solo texto decorativo. */
+.catalog__scroll-hint,
+.library-section__scroll-hint {
+  touch-action: none;
+  cursor: grab;
+}
+.catalog__scroll-hint:active,
+.library-section__scroll-hint:active {
+  cursor: grabbing;
+}
+
+/* En biblioteca: desde 2 cursos en móvil; desde 4 en escritorio. */
+@media (min-width: 721px) {
+  .library-section__scroll-hint[data-count="2"],
+  .library-section__scroll-hint[data-count="3"] {
+    display: none;
+  }
+}

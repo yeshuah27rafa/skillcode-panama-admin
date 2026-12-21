@@ -13,7 +13,6 @@ export default function Courses() {
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [displayLimit, setDisplayLimit] = useState(3);
-
   useEffect(() => {
     api.getCategories().then((data) => setCategories(data.categories)).catch(() => {});
   }, []);
@@ -62,8 +61,8 @@ export default function Courses() {
             ))}
           </div>
 
-          <div className="catalog__scroll-hint" aria-hidden="true">
-            <span>desplaza aquí</span><span className="catalog__scroll-hint-arrow">→</span>
+          <div className="catalog__scroll-hint" role="group" aria-label="Desliza para ver más categorías">
+            <span>desliza para ver más</span><span className="catalog__scroll-hint-arrow" aria-hidden="true">››</span>
           </div>
 
           <input

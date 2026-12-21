@@ -22,6 +22,8 @@ export default function AdminMaterials() {
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   function loadMaterials() {
     api.adminGetMaterials(id).then((data) => setMaterials(data.materials)).catch((err) => setError(err.message));
@@ -68,15 +70,22 @@ export default function AdminMaterials() {
     }
   }
 
-  async function handleDelete(materialId) {
-    const confirmed = window.confirm('¿Eliminar este material?');
-    if (confirmed === false) return;
+  function handleDelete(material) {
+    setPendingDelete(material);
+  }
 
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setIsDeleting(true);
+    setError('');
     try {
-      await api.adminDeleteMaterial(materialId);
+      await api.adminDeleteMaterial(pendingDelete.id);
+      setPendingDelete(null);
       loadMaterials();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -88,6 +97,20 @@ export default function AdminMaterials() {
         <Link to="/admin" style={{ color: 'var(--brand)', fontSize: '0.85rem', fontWeight: 600 }}>← Volver a cursos</Link>
 
         {error !== '' && <p className="form-error" style={{ marginTop: 'var(--sp-3)' }}>{error}</p>}
+        {pendingDelete && (
+          <div className="academic-confirm-modal" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isDeleting) setPendingDelete(null);
+          }}>
+            <div className="academic-confirm-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="material-delete-title">
+              <h2 id="material-delete-title">Confirmar eliminación</h2>
+              <p>¿Deseas eliminar «{pendingDelete.title}»? Esta acción no se puede deshacer.</p>
+              <div className="academic-confirm-modal__actions">
+                <button type="button" className="btn btn-outline" onClick={() => setPendingDelete(null)} disabled={isDeleting}>Cancelar</button>
+                <button type="button" className="btn btn-primary btn-danger" onClick={confirmDelete} disabled={isDeleting}>{isDeleting ? 'Eliminando...' : 'Aceptar'}</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="admin-materials__grid">
           <form onSubmit={handleSubmit} className="admin-form">
@@ -159,7 +182,7 @@ export default function AdminMaterials() {
                       )}
                     </div>
                     <div className="admin-row__actions">
-                      <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(material.id)}>Eliminar</button>
+                      <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(material)}>Eliminar</button>
                     </div>
                   </div>
                 ))}

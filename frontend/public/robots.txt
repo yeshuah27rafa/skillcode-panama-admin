@@ -8,4 +8,4 @@ Disallow: /biblioteca
 Disallow: /ingresar
 Disallow: /registro
 
-Sitemap: https://skillcodepanama.vercel.app/sitemap.xml
+Sitemap: https://skillcodepanama.vercel.app/api/seo/sitemap.xml

@@ -159,7 +159,7 @@ export default function CourseDetail() {
                                         {content.resources.map((resource) => (
                                           <li key={resource.id}>
                                             <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            <a href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                            <a className="academic-resource-link" href={resource.external_url || resource.file_path} target="_blank" rel="noopener noreferrer">{resource.title}</a>
                                           </li>
                                         ))}
                                       </ul>
@@ -199,10 +199,10 @@ export default function CourseDetail() {
                         <h4>{material.title}</h4>
                         {material.type === 'text' && <p>{material.body}</p>}
                         {material.type === 'file' && (
-                          <a href={material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
+                          <a className="academic-resource-link" href={material.file_path} target="_blank" rel="noopener noreferrer">Descargar {material.file_name}</a>
                         )}
                         {material.type === 'link' && (
-                          <a href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
+                          <a className="academic-resource-link" href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a>
                         )}
                       </div>
                     </div>

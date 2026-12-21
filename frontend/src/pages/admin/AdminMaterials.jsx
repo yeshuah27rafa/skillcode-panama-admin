@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../../api.js';
+import '../../styles/academic.css';
 
 const TYPE_LABELS = { text: 'Texto', file: 'Archivo', link: 'Enlace' };
 
@@ -146,12 +147,12 @@ export default function AdminMaterials() {
                       <span className="tag">{TYPE_LABELS[material.type]}</span>
                       <h3 className="admin-row__title">{material.title}</h3>
                       {material.type === 'file' && (
-                        <a href={material.file_path} target="_blank" rel="noopener noreferrer" className="admin-row__meta">
+                        <a href={material.file_path} target="_blank" rel="noopener noreferrer" className="admin-row__meta academic-resource-link">
                           {material.file_name}
                         </a>
                       )}
                       {material.type === 'link' && (
-                        <a href={material.url} target="_blank" rel="noopener noreferrer" className="admin-row__meta">{material.url}</a>
+                        <a href={material.url} target="_blank" rel="noopener noreferrer" className="admin-row__meta academic-resource-link">{material.url}</a>
                       )}
                       {material.type === 'text' && (
                         <span className="admin-row__meta">{material.body.slice(0, 80)}{material.body.length > 80 ? '…' : ''}</span>

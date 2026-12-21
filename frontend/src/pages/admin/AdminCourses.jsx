@@ -10,6 +10,7 @@ import AdminTabs from '../../components/AdminTabs.jsx';
 export default function AdminCourses() {
   const [courses, setCourses] = useState(null);
   const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   function loadCourses() {
     api.adminGetCourses().then((data) => setCourses(data.courses)).catch((err) => setError(err.message));
@@ -21,11 +22,15 @@ export default function AdminCourses() {
     const confirmed = window.confirm('¿Eliminar "' + course.title + '"? Esto también borra sus materiales.');
     if (confirmed === false) return;
 
+    setDeletingId(course.id);
+    setError('');
     try {
       await api.adminDeleteCourse(course.id);
-      loadCourses();
+      setCourses((current) => current.filter((item) => item.id !== course.id));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -59,7 +64,9 @@ export default function AdminCourses() {
                   <Link to={'/admin/cursos/' + course.id + '/estructura'} className="btn btn-primary btn-sm-like">Estructura</Link>
                   <Link to={'/admin/cursos/' + course.id + '/materiales'} className="btn btn-outline btn-sm-like">Materiales</Link>
                   <Link to={'/admin/cursos/' + course.id + '/editar'} className="btn btn-outline btn-sm-like">Editar</Link>
-                  <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(course)}>Eliminar</button>
+                  <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(course)} disabled={deletingId !== null}>
+                    {deletingId === course.id ? 'Eliminando...' : 'Eliminar curso'}
+                  </button>
                 </div>
               </div>
             ))}

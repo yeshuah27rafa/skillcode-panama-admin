@@ -387,3 +387,32 @@
     width: 100%;
   }
 }
+
+
+/* Contenido de texto y recursos interactivos */
+.academic-view__description {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin: 0.75rem 0;
+}
+
+.academic-resource-link {
+  color: #1769c2;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.academic-resource-link:hover {
+  color: #0d4f9b;
+  text-decoration-thickness: 2px;
+}
+
+.academic-resource-link:focus-visible {
+  outline: 2px solid #1769c2;
+  outline-offset: 3px;
+  border-radius: 0.2rem;
+}

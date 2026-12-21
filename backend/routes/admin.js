@@ -152,38 +152,78 @@ router.put('/courses/:id', async (req, res) => {
 });
 
 router.delete('/courses/:id', async (req, res) => {
-  const existing = await pool.query('SELECT id, title FROM courses WHERE id = $1', [req.params.id]);
-  if (existing.rows.length === 0) {
-    res.status(404).json({ error: 'Curso no encontrado.' });
-    return;
+  const client = await pool.connect();
+  let materialPaths = [];
+  let academicPaths = [];
+  let courseTitle = '';
+
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query(
+      'SELECT id, title FROM courses WHERE id = $1 FOR UPDATE',
+      [req.params.id]
+    );
+    if (existing.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Curso no encontrado.' });
+    }
+    courseTitle = existing.rows[0].title;
+
+    const moduleRows = await client.query('SELECT id FROM course_modules WHERE course_id = $1', [req.params.id]);
+    const moduleIds = moduleRows.rows.map((row) => row.id);
+    const unitRows = moduleIds.length
+      ? await client.query('SELECT id FROM course_units WHERE module_id = ANY($1::bigint[])', [moduleIds])
+      : { rows: [] };
+    const unitIds = unitRows.rows.map((row) => row.id);
+    const contentRows = unitIds.length
+      ? await client.query('SELECT id FROM course_contents WHERE unit_id = ANY($1::bigint[])', [unitIds])
+      : { rows: [] };
+    const contentIds = contentRows.rows.map((row) => row.id);
+
+    const materialRows = await client.query(
+      "SELECT file_object_path FROM materials WHERE course_id = $1 AND type = 'file'",
+      [req.params.id]
+    );
+    materialPaths = materialRows.rows.map((row) => row.file_object_path).filter(Boolean);
+
+    if (contentIds.length) {
+      const resourceRows = await client.query(
+        'SELECT storage_object_path FROM content_resources WHERE content_id = ANY($1::bigint[])',
+        [contentIds]
+      );
+      academicPaths = resourceRows.rows.map((row) => row.storage_object_path).filter(Boolean);
+      await client.query('DELETE FROM content_resources WHERE content_id = ANY($1::bigint[])', [contentIds]);
+      await client.query('DELETE FROM course_contents WHERE id = ANY($1::bigint[])', [contentIds]);
+    }
+    if (unitIds.length) {
+      await client.query('DELETE FROM course_units WHERE id = ANY($1::bigint[])', [unitIds]);
+    }
+    if (moduleIds.length) {
+      await client.query('DELETE FROM course_modules WHERE id = ANY($1::bigint[])', [moduleIds]);
+    }
+
+    // Explicit cleanup also supports databases whose legacy foreign keys
+    // were created before ON DELETE CASCADE was introduced.
+    await client.query('DELETE FROM materials WHERE course_id = $1', [req.params.id]);
+    await client.query('DELETE FROM student_course_library WHERE course_id = $1', [req.params.id]);
+    await client.query('DELETE FROM enrollments WHERE course_id = $1', [req.params.id]);
+    await client.query('DELETE FROM courses WHERE id = $1', [req.params.id]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('No se pudo eliminar el curso:', error);
+    return res.status(500).json({ error: 'No se pudo eliminar el curso. Comprueba sus relaciones académicas e inténtalo nuevamente.' });
+  } finally {
+    client.release();
   }
 
-  const materials = await pool.query(
-    'SELECT file_object_path FROM materials WHERE course_id = $1 AND type = $2',
-    [req.params.id, 'file']
-  );
-  const academicResources = await pool.query(
-    `SELECT r.storage_object_path
-     FROM content_resources r
-     JOIN course_contents c ON c.id = r.content_id
-     JOIN course_units u ON u.id = c.unit_id
-     JOIN course_modules m ON m.id = u.module_id
-     WHERE m.course_id = $1`,
-    [req.params.id]
-  );
-
-  await pool.query('DELETE FROM courses WHERE id = $1', [req.params.id]);
-
-  for (const material of materials.rows) {
-    deleteMaterialFile(material.file_object_path).catch(() => {});
+  for (const path of [...materialPaths, ...academicPaths]) {
+    deleteMaterialFile(path).catch(() => {});
   }
-  for (const resource of academicResources.rows) {
-    deleteMaterialFile(resource.storage_object_path).catch(() => {});
-  }
-
-  await logActivity(req.user, 'cursos', 'Curso eliminado', '"' + existing.rows[0].title + '" y sus materiales');
-
-  res.json({ message: 'Curso eliminado.' });
+  await logActivity(req.user, 'cursos', 'Curso eliminado', '"' + courseTitle + '" y sus materiales').catch((error) => {
+    console.error('No se pudo registrar la eliminación del curso:', error);
+  });
+  return res.json({ message: 'Curso eliminado correctamente.' });
 });
 
 /* ------------------------------------------------------------

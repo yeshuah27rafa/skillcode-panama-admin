@@ -19,17 +19,8 @@ export default function AdminCourses() {
 
   useEffect(() => { loadCourses(); }, []);
 
-  async function handleDelete(course) {
+  function handleDelete(course) {
     setPendingDelete(course);
-    setError('');
-    try {
-      await api.adminDeleteCourse(course.id);
-      setCourses((current) => current.filter((item) => item.id !== course.id));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setDeletingId(null);
-    }
   }
 
   async function confirmDelete() {
@@ -86,7 +77,7 @@ export default function AdminCourses() {
                 <div className="admin-row__main">
                   <span className="tag tag--brand">{course.category}</span>
                   <h3 className="admin-row__title">{course.title}</h3>
-                  <span className="admin-row__meta">{course.level} · {course.duration_hours} h · /{course.slug}</span>
+                  <span className="admin-row__meta">{course.level}{course.duration_hours != null ? ' · ' + course.duration_hours + ' h' : ''} · /{course.slug}</span>
                 </div>
                 <div className="admin-row__actions">
                   <Link to={'/admin/cursos/' + course.id + '/estructura'} className="btn btn-primary btn-sm-like">Estructura</Link>

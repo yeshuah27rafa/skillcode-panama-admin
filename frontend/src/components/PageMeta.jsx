@@ -30,7 +30,7 @@ export default function PageMeta() {
   useEffect(() => {
     let cancelled = false;
     const path = location.pathname;
-    const isCourse = path.startsWith('/cursos/');
+    const isCourse = /^\/cursos\/[^/]+$/.test(path);
     const isPrivate = ['/dashboard', '/biblioteca', '/admin', '/coordinacion', '/ingresar', '/registro']
       .some((prefix) => path === prefix || path.startsWith(prefix + '/'));
     const fallback = PAGE_META[path] || [
@@ -76,7 +76,17 @@ export default function PageMeta() {
           course.title + ' | SkillCode Panamá',
           (course.summary || course.description || 'Consulta el contenido de este curso en SkillCode Panamá.').slice(0, 160)
         ))
-        .catch(() => {});
+        .catch(() => {
+          if (cancelled) return;
+          apply('Curso no encontrado | SkillCode Panamá', 'El curso que buscas no está disponible en SkillCode Panamá.');
+          let robots = document.head.querySelector('meta[name="robots"]');
+          if (!robots) {
+            robots = document.createElement('meta');
+            robots.name = 'robots';
+            document.head.appendChild(robots);
+          }
+          robots.content = 'noindex, nofollow';
+        });
     }
 
     return () => { cancelled = true; };

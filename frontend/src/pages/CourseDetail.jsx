@@ -268,7 +268,7 @@ export default function CourseDetail() {
             <header className="academic-pdf-modal__header">
               <h2 id="academic-pdf-title">{pdfToView.title}</h2>
               <div className="academic-pdf-modal__actions">
-                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
+                <button type="button" className="btn btn-outline btn-sm-like" onClick={() => window.open(pdfToView.url, '_blank', 'noopener,noreferrer')}>Abrir aparte</button>
                 <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
               </div>
             </header>

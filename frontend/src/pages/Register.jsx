@@ -93,7 +93,7 @@ export default function Register() {
             </label>
           </div>
 
-          <button type="submit" className="btn btn-register btn-block" disabled={isSubmitting}>
+          <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
             {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
           </button>
         </form>

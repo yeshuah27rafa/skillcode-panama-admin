@@ -166,7 +166,3 @@ main,
   .section-head { margin-bottom: 1.75rem; }
   .section-desc { font-size: 0.96rem; }
 }
-
-/* ---- Botón de registro: amarillo dorado con contraste sobre el verde ---- */
-.btn-register { background: #F2C230; color: #26352D; border-color: #D9A817; box-shadow: 0 5px 14px rgba(166, 119, 16, 0.2); }
-.btn-register:hover { background: #E5B51D; color: #26352D; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(166, 119, 16, 0.25); }

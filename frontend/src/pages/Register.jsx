@@ -93,7 +93,7 @@ export default function Register() {
             </label>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
+          <button type="submit" className="btn btn-register btn-block" disabled={isSubmitting}>
             {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
           </button>
         </form>
@@ -103,7 +103,7 @@ export default function Register() {
         </div>
 
         <div className="auth-card__footer">
-          ¿Olvidaste tu contraseña? <a href="mailto:skillcodepanama@gmail.com?subject=Solicitud%20de%20recuperaci%C3%B3n%20de%20acceso%20a%20SkillCode">Escribe a administración</a>
+          ¿Olvidaste tu contraseña? <a href="mailto:skillcodepanama@gmail.com?subject=Solicitud%20de%20recuperaci%C3%B3n%20de%20acceso%20a%20SkillCode&body=Hola%2C%20equipo%20de%20SkillCode%3A%0D%0A%0D%0AMe%20gustar%C3%ADa%20solicitar%20asistencia%20para%20recuperar%20el%20acceso%20a%20mi%20cuenta%20de%20la%20plataforma.%0D%0A%0D%0AMi%20nombre%20es%3A%20%5BEscribe%20aqu%C3%AD%20tu%20nombre%5D.%0D%0AMi%20correo%20registrado%20es%3A%20%5BEscribe%20aqu%C3%AD%20tu%20correo%5D.%0D%0A%0D%0AQuedo%20atento%2Fa%20a%20sus%20indicaciones.%0D%0A%0D%0ASaludos.">Escribe a administración</a>
         </div>
       </div>
     </div>

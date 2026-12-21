@@ -21,6 +21,7 @@ export default function CourseDetail() {
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrollmentId, setEnrollmentId] = useState(null);
   const [completedContentIds, setCompletedContentIds] = useState([]);
+  const [completedModuleIds, setCompletedModuleIds] = useState([]);
   const [isSavingContentId, setIsSavingContentId] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -40,6 +41,7 @@ export default function CourseDetail() {
     setIsEnrolled(false);
     setEnrollmentId(null);
     setCompletedContentIds([]);
+    setCompletedModuleIds([]);
     if (user === null || !course || course === false) return;
     api.getStudentLibrary().then((data) => {
       const item = data.items.find((entry) => entry.course_id === course.id);
@@ -52,7 +54,10 @@ export default function CourseDetail() {
       setEnrollmentId(enrollment?.enrollmentId ?? null);
       if (enrollment) {
         api.getCourseProgress(course.id)
-          .then((progress) => setCompletedContentIds(progress.completedContentIds || []))
+          .then((progress) => {
+            setCompletedContentIds(progress.completedContentIds || []);
+            setCompletedModuleIds(progress.completedModuleIds || []);
+          })
           .catch(() => {});
       }
     }).catch(() => { setIsEnrolled(false); setEnrollmentId(null); });
@@ -91,6 +96,7 @@ export default function CourseDetail() {
       setIsEnrolled(true);
       setEnrollmentId(enrollment.enrollmentId);
       setCompletedContentIds([]);
+      setCompletedModuleIds([]);
       setStatus({ type: 'success', message: 'Inscripción realizada. Ya puedes registrar tu avance en cada lección.' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
@@ -106,6 +112,7 @@ export default function CourseDetail() {
     try {
       const data = await api.updateContentProgress(enrollmentId, contentId, completed);
       setCompletedContentIds(data.completedContentIds || []);
+      setCompletedModuleIds(data.completedModuleIds || []);
       setStatus({ type: 'success', message: 'Tu progreso se actualizó correctamente.' });
     } catch (err) {
       setStatus({ type: 'error', message: err.message });
@@ -129,9 +136,14 @@ export default function CourseDetail() {
     );
   }
 
-  const totalContents = modules.reduce((total, module) => total + module.units.reduce((unitTotal, unit) => unitTotal + unit.contents.length, 0), 0);
-  const completedCount = completedContentIds.length;
-  const completionPercentage = totalContents > 0 ? Math.round((completedCount / totalContents) * 100) : 0;
+  const moduleStats = modules.map((module) => ({
+    id: Number(module.id),
+    totalLessons: module.units.reduce((total, unit) => total + unit.contents.length, 0)
+  }));
+  const eligibleModules = moduleStats.filter((module) => module.totalLessons > 0);
+  const totalModules = eligibleModules.length;
+  const completedModules = eligibleModules.filter((module) => completedModuleIds.includes(module.id)).length;
+  const completionPercentage = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
 
   return (
     <section className="page-section">
@@ -153,13 +165,13 @@ export default function CourseDetail() {
             <p className="section-desc" style={{ maxWidth: 'none', marginBottom: 'var(--sp-4)' }}>{course.description}</p>
 
             <h2 className="section-title" style={{ fontSize: '1.4rem' }}>Contenido del curso</h2>
-            {isEnrolled && totalContents > 0 && (
+            {isEnrolled && totalModules > 0 && (
               <div className="course-progress-summary">
-                <div className="progress-label"><span>Tu progreso</span><strong>{completionPercentage}%</strong></div>
+                <div className="progress-label"><span>Tu progreso por módulos</span><strong>{completionPercentage}%</strong></div>
                 <div className="progress-track" role="progressbar" aria-valuenow={completionPercentage} aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del curso">
                   <div className="progress-fill" style={{ width: completionPercentage + '%' }}></div>
                 </div>
-                <p>{completedCount} de {totalContents} lecciones completadas</p>
+                <p>{completedModules} de {totalModules} módulos completados</p>
               </div>
             )}
             {modules.length > 0 ? (
@@ -172,7 +184,7 @@ export default function CourseDetail() {
                     </summary>
                     {module.description && <p className="academic-view__description">{module.description}</p>}
                     {module.units.length === 0 ? (
-                      <p className="academic-view__empty">Los contenidos de este módulo se están preparando.</p>
+                      <p className="academic-view__empty">Sin contenido disponible. Este módulo no cuenta para tu progreso.</p>
                     ) : (
                       <div className="academic-view__units">
                         {module.units.map((unit, unitIndex) => (
@@ -183,7 +195,7 @@ export default function CourseDetail() {
                             </summary>
                             {unit.description && <p className="academic-view__description">{unit.description}</p>}
                             {unit.contents.length === 0 ? (
-                              <p className="academic-view__empty">Todavía no hay lecciones en esta unidad.</p>
+                              <p className="academic-view__empty">Todavía no hay lecciones publicadas en esta unidad.</p>
                             ) : (
                               <div className="academic-view__contents">
                                 {unit.contents.map((content) => (

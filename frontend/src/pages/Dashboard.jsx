@@ -93,7 +93,7 @@ export default function Dashboard() {
 
         <div className="mentoring-note">
           <strong>Tutorías y mentorías personalizadas:</strong> próximamente. Por ahora, cualquier duda
-          sobre tu progreso puedes escribirla directamente a <a href="mailto:yeshuah27rafa@gmail.com">yeshuah27rafa@gmail.com</a>.
+          sobre tu progreso puedes escribirla directamente a <a href="mailto:skillcodepanama@gmail.com">yeshuah27rafa@gmail.com</a>.
         </div>
       </div>
     </section>

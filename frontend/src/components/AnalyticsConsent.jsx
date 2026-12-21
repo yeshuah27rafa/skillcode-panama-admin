@@ -40,11 +40,11 @@ export default function AnalyticsConsent() {
     }
 
     window.gtag('event', 'page_view', {
-      page_path: location.pathname + location.search,
+      page_path: location.pathname,
       page_title: document.title,
-      page_location: window.location.href
+      page_location: window.location.origin + location.pathname
     });
-  }, [consent, location.pathname, location.search]);
+  }, [consent, location.pathname]);
 
   function choose(value) {
     if (MEASUREMENT_ID) {

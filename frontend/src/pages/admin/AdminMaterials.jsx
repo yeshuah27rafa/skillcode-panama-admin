@@ -93,7 +93,7 @@ export default function AdminMaterials() {
     <section className="page-section">
       <div className="container">
         <span className="eyebrow">Panel admin</span>
-        <h1 className="section-title" style={{ marginBottom: '0.3rem' }}>Materiales{courseTitle !== '' ? ' — ' + courseTitle : ''}</h1>
+        <h1 className="section-title" style={{ marginBottom: '0.3rem' }}>Materiales extra{courseTitle !== '' ? ' — ' + courseTitle : ''}</h1>
         <Link to="/admin" style={{ color: 'var(--brand)', fontSize: '0.85rem', fontWeight: 600 }}>← Volver a cursos</Link>
 
         {error !== '' && <p className="form-error" style={{ marginTop: 'var(--sp-3)' }}>{error}</p>}
@@ -115,7 +115,7 @@ export default function AdminMaterials() {
         <div className="admin-materials__grid">
           <form onSubmit={handleSubmit} className="admin-form">
             <div className="field">
-              <label htmlFor="mat-type">Tipo de material</label>
+              <label htmlFor="mat-type">Tipo de material extra</label>
               <select id="mat-type" value={type} onChange={(event) => setType(event.target.value)}>
                 <option value="text">Texto (lección corta)</option>
                 <option value="file">Archivo (PDF, imagen)</option>
@@ -159,8 +159,8 @@ export default function AdminMaterials() {
               <p className="loading-dots">cargando materiales...</p>
             ) : materials.length === 0 ? (
               <div className="empty-state">
-                <div className="empty-state__title">Sin materiales aún</div>
-                <p>Agrega el primero desde el formulario.</p>
+                <div className="empty-state__title">Sin materiales extra aún</div>
+                <p>Agrega el primero desde el formulario de materiales extra.</p>
               </div>
             ) : (
               <div className="admin-table">

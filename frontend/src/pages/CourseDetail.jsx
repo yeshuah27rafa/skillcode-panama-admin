@@ -8,6 +8,12 @@ import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import '../styles/academic.css';
 
+function getExtraMaterialViewerType(material) {
+  const fileName = String(material.file_name || '');
+  const filePath = String(material.file_path || '');
+  return /\.pdf(?:$|[?#])/i.test(fileName) || /\.pdf(?:$|[?#])/i.test(filePath) ? 'pdf' : 'image';
+}
+
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -266,7 +272,7 @@ export default function CourseDetail() {
 
             {materials.length > 0 && (
               <>
-                <h2 className="section-title" style={{ fontSize: '1.4rem', marginTop: 'var(--sp-5)' }}>Materiales</h2>
+                <h2 className="section-title" style={{ fontSize: '1.4rem', marginTop: 'var(--sp-5)' }}>Materiales extra</h2>
                 <div className="materials-list">
                   {materials.map((material) => (
                     <div className="material-item" key={material.id}>
@@ -283,10 +289,10 @@ export default function CourseDetail() {
                             onClick={() => setPdfToView({
                               url: material.file_path,
                               title: material.title,
-                              type: /\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? 'pdf' : 'image'
+                              type: getExtraMaterialViewerType(material)
                             })}
                           >
-                            Ver { /\.pdf(?:$|[?#])/i.test(material.file_name || material.file_path || '') ? 'PDF' : 'imagen' }: {material.file_name}
+                            Ver {getExtraMaterialViewerType(material) === 'pdf' ? 'PDF' : 'imagen'}: {material.file_name}
                           </button>
                         )}
                         {material.type === 'link' && (
@@ -354,7 +360,7 @@ export default function CourseDetail() {
               </div>
             </header>
             {pdfToView.type === 'image' ? (
-              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} />
+              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
             ) : (
               <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
             )}

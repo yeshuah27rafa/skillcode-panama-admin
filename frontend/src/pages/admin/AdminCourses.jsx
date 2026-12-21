@@ -47,7 +47,7 @@ export default function AdminCourses() {
           <div>
             <span className="eyebrow">Panel admin</span>
             <h1 className="section-title" style={{ marginBottom: '0.2rem' }}>Cursos</h1>
-            <p className="dash-greeting">Crea, edita y gestiona el material de cada curso.</p>
+            <p className="dash-greeting">Crea, edita y gestiona los materiales extra de cada curso.</p>
           </div>
           <Link to="/admin/cursos/nuevo" className="btn btn-primary">+ Nuevo curso</Link>
         </div>
@@ -59,7 +59,7 @@ export default function AdminCourses() {
           }}>
             <div className="academic-confirm-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="course-delete-title">
               <h2 id="course-delete-title">Confirmar eliminación</h2>
-              <p>¿Deseas eliminar «{pendingDelete.title}»? También se eliminarán sus contenidos y materiales. Esta acción no se puede deshacer.</p>
+              <p>¿Deseas eliminar «{pendingDelete.title}»? También se eliminarán sus contenidos y materiales extra. Esta acción no se puede deshacer.</p>
               <div className="academic-confirm-modal__actions">
                 <button type="button" className="btn btn-outline" onClick={() => setPendingDelete(null)} disabled={deletingId !== null}>Cancelar</button>
                 <button type="button" className="btn btn-primary btn-danger" onClick={confirmDelete} disabled={deletingId !== null}>{deletingId !== null ? 'Eliminando...' : 'Aceptar'}</button>
@@ -81,7 +81,7 @@ export default function AdminCourses() {
                 </div>
                 <div className="admin-row__actions">
                   <Link to={'/admin/cursos/' + course.id + '/estructura'} className="btn btn-primary btn-sm-like">Estructura</Link>
-                  <Link to={'/admin/cursos/' + course.id + '/materiales'} className="btn btn-outline btn-sm-like">Materiales</Link>
+                  <Link to={'/admin/cursos/' + course.id + '/materiales'} className="btn btn-outline btn-sm-like">Materiales extra</Link>
                   <Link to={'/admin/cursos/' + course.id + '/editar'} className="btn btn-outline btn-sm-like">Editar</Link>
                   <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => handleDelete(course)} disabled={deletingId !== null}>
                     {deletingId === course.id ? 'Eliminando...' : 'Eliminar curso'}

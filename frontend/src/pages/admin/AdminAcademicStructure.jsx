@@ -160,23 +160,13 @@ export default function AdminAcademicStructure() {
         await api.manageCreateUnit(current.parent.id, { title, description: values.description.trim(), position: current.parent.units.length });
       } else if (current.type === 'content') {
         const body = values.body.trim();
-        const blocks = body ? [{ type: 'text', content: body }] : [];
         await api.manageCreateContent(current.parent.id, {
-          title, summary: '', contentType: 'lesson', blocks,
+          title, summary: body, contentType: 'lesson', blocks: [],
           position: current.parent.contents.length
         });
       } else if (current.type === 'editContent') {
-        const existingBlocks = Array.isArray(current.parent.blocks) ? [...current.parent.blocks] : [];
-        const textIndex = existingBlocks.findIndex((block) => block.type === 'text');
-        const body = values.body.trim();
-        if (textIndex >= 0) {
-          if (body) existingBlocks[textIndex] = { ...existingBlocks[textIndex], content: body };
-          else existingBlocks.splice(textIndex, 1);
-        } else if (body) {
-          existingBlocks.push({ type: 'text', content: body });
-        }
         await api.manageUpdateContent(current.parent.id, {
-          title, summary: values.description.trim(), blocks: existingBlocks
+          title, summary: values.body.trim()
         });
       } else if (current.type === 'editText') {
         const blocks = Array.isArray(current.parent.blocks) ? [...current.parent.blocks] : [];
@@ -205,11 +195,10 @@ export default function AdminAcademicStructure() {
 
   function editContent(content) {
     openInlineForm('editContent', content);
-    const firstText = (content.blocks || []).find((block) => block.type === 'text')?.content || '';
     setFormValues({
       title: content.title || '',
-      description: content.summary || '',
-      body: firstText,
+      description: '',
+      body: content.summary || '',
       externalUrl: ''
     });
   }
@@ -478,8 +467,8 @@ export default function AdminAcademicStructure() {
                               <article className="academic-content" key={content.id}>
                                 <div className="academic-content__head">
                                   <div>
-                                    <span className="academic-node__eyebrow">Contenido {moduleIndex + 1}.{unitIndex + 1}.{contentIndex + 1}</span>
-                                    <h4>{content.title || 'Contenido sin título'}</h4>
+                                    <span className="academic-node__eyebrow">Orden {moduleIndex + 1}.{unitIndex + 1}.{contentIndex + 1}</span>
+                                    <h4>{content.title || ('Contenido ' + (moduleIndex + 1) + '.' + (unitIndex + 1) + '.' + (contentIndex + 1))}</h4>
                                     <span className="academic-content__meta">{content.content_type} · Textos: {(content.blocks || []).length} · Recursos: {content.resources.length}</span>
                                   </div>
                                   <div className="academic-node__actions">
@@ -500,16 +489,12 @@ export default function AdminAcademicStructure() {
                                       <input autoFocus value={formValues.title} onChange={(event) => setFormValues((v) => ({ ...v, title: event.target.value }))} />
                                     </label>
                                     <label>
-                                      Resumen (opcional)
-                                      <textarea value={formValues.description} onChange={(event) => setFormValues((v) => ({ ...v, description: event.target.value }))} rows="2" />
-                                    </label>
-                                    <label>
                                       Texto principal (opcional)
                                       <textarea value={formValues.body} onChange={(event) => setFormValues((v) => ({ ...v, body: event.target.value }))} rows="5" />
                                     </label>
                                     <div className="academic-node__actions">
                                       <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
-                                      <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.title.trim()}>{working ? 'Guardando...' : 'Guardar contenido'}</button>
+                                      <button type="submit" className="btn btn-primary btn-sm-like" disabled={working}>{working ? 'Guardando...' : 'Guardar contenido'}</button>
                                     </div>
                                   </form>
                                 )}

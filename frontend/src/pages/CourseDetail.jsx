@@ -376,7 +376,7 @@ export default function CourseDetail() {
             {pdfToView.type === 'image' ? (
               <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
             ) : (
-              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=0&scrollbar=1'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" loading="eager" />
+              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=0&scrollbar=1&zoom=page-fit'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" loading="eager" />
             )}
           </section>
         </div>

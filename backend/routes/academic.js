@@ -487,62 +487,6 @@ admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'co
   res.status(201).json({ resource: inserted.rows[0] });
 });
 
-admin.put('/resources/:id', requireCourseScope('id', 'resource'), handleUpload, async (req, res) => {
-  const currentResult = await pool.query('SELECT * FROM content_resources WHERE id = $1', [req.params.id]);
-  if (currentResult.rowCount === 0) return res.status(404).json({ error: 'Recurso no encontrado.' });
-  const current = currentResult.rows[0];
-  const title = req.body.title === undefined ? current.title : String(req.body.title).trim();
-  if (!title) return res.status(400).json({ error: 'El título es obligatorio.' });
-
-  let externalUrl = current.external_url;
-  let objectPath = current.storage_object_path;
-  let fileName = current.file_name;
-  let mimeType = current.mime_type;
-  let sizeBytes = current.size_bytes;
-  let uploadedPath = null;
-
-  if (req.file) {
-    const detectedType = req.file.mimetype === 'application/pdf' ? 'pdf' : 'image';
-    if (detectedType !== current.resource_type) {
-      return res.status(400).json({ error: 'El archivo debe conservar el tipo actual del recurso.' });
-    }
-    if (!isStorageConfigured()) return res.status(503).json({ error: 'El almacenamiento de archivos no está configurado.' });
-    try {
-      const uploaded = await uploadMaterialFile(req.file);
-      externalUrl = uploaded.publicUrl;
-      objectPath = uploaded.objectPath;
-      uploadedPath = uploaded.objectPath;
-      fileName = req.file.originalname;
-      mimeType = req.file.mimetype;
-      sizeBytes = req.file.size;
-    } catch (error) {
-      return res.status(502).json({ error: error.message });
-    }
-  } else if (['link', 'canva', 'video'].includes(current.resource_type) && req.body.externalUrl !== undefined) {
-    externalUrl = String(req.body.externalUrl || '').trim();
-    if (!isHttpUrl(externalUrl)) return res.status(400).json({ error: 'La URL debe comenzar con http:// o https://.' });
-  }
-
-  try {
-    const updated = await pool.query(
-      `UPDATE content_resources
-       SET title = $1, external_url = $2, storage_object_path = $3,
-           file_name = $4, mime_type = $5, size_bytes = $6,
-           description = $7, updated_at = now()
-       WHERE id = $8 RETURNING *`,
-      [title, externalUrl, objectPath, fileName, mimeType, sizeBytes,
-        req.body.description === undefined ? current.description : String(req.body.description), req.params.id]
-    );
-    if (uploadedPath && current.storage_object_path) {
-      await deleteMaterialFile(current.storage_object_path).catch(() => {});
-    }
-    return res.json({ resource: updated.rows[0] });
-  } catch (error) {
-    if (uploadedPath) await deleteMaterialFile(uploadedPath).catch(() => {});
-    throw error;
-  }
-});
-
 admin.delete('/resources/:id', requireCourseScope('id', 'resource'), async (req, res) => {
   const result = await pool.query('DELETE FROM content_resources WHERE id = $1 RETURNING *', [req.params.id]);
   if (result.rowCount === 0) return res.status(404).json({ error: 'Recurso no encontrado.' });

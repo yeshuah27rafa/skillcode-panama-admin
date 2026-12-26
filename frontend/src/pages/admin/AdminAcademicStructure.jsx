@@ -211,10 +211,8 @@ export default function AdminAcademicStructure() {
   }
 
   async function deleteTextBlock(content, blockIndex) {
-    await runAction(async () => {
-      const blocks = (content.blocks || []).filter((_, index) => index !== blockIndex);
-      await api.manageUpdateContent(content.id, { blocks });
-    });
+    const blocks = (content.blocks || []).filter((_, index) => index !== blockIndex);
+    return api.manageUpdateContent(content.id, { blocks });
   }
 
   function startResourceEdit(resource) {

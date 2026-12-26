@@ -85,7 +85,6 @@ export const api = {
   manageDeleteContent: (id) => request('/academic/admin/contents/' + id, { method: 'DELETE' }),
   manageGetResources: (contentId) => request('/academic/admin/contents/' + contentId + '/resources'),
   manageCreateResource: (contentId, formData) => request('/academic/admin/contents/' + contentId + '/resources', { method: 'POST', body: formData }),
-  manageUpdateResource: (id, formData) => request('/academic/admin/resources/' + id, { method: 'PUT', body: formData }),
   manageDeleteResource: (id) => request('/academic/admin/resources/' + id, { method: 'DELETE' }),
 
   adminGetCourses: () => request('/admin/courses'),

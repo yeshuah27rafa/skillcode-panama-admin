@@ -821,3 +821,92 @@
     font-size: 0.7rem;
   }
 }
+
+
+/* Visor PDF propio: páginas reales, ajuste inicial y zoom controlado. */
+.academic-pdf-viewer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.academic-pdf-viewer__toolbar,
+.academic-pdf-viewer__zoom,
+.academic-pdf-viewer__pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.academic-pdf-viewer__toolbar {
+  justify-content: space-between;
+  min-width: 0;
+}
+.academic-pdf-viewer__zoom span,
+.academic-pdf-viewer__pages span {
+  min-width: 5.5rem;
+  color: var(--text-muted, #6d706b);
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.academic-pdf-viewer__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--line, #dedbd1);
+  border-radius: 0.55rem;
+  background: #e8e8e8;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.academic-pdf-viewer__stage canvas {
+  display: block;
+  flex: 0 0 auto;
+  max-width: none;
+  background: #fff;
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.16);
+}
+.academic-pdf-viewer__status {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+  margin: 0.5rem;
+  color: #343434;
+  font-size: 0.82rem;
+}
+.academic-pdf-viewer__error {
+  max-width: 32rem;
+  margin: auto;
+  color: #8b2929;
+  font-size: 0.85rem;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .academic-pdf-viewer__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .academic-pdf-viewer__zoom,
+  .academic-pdf-viewer__pages {
+    width: 100%;
+    justify-content: center;
+  }
+  .academic-pdf-viewer__toolbar .btn {
+    min-height: 2.15rem;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.76rem;
+  }
+  .academic-pdf-viewer__stage {
+    padding: 0.25rem;
+  }
+}

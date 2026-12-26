@@ -610,7 +610,7 @@ export default function AdminAcademicStructure() {
                                               </label>
                                               {['link', 'canva', 'video'].includes(item.resource.resource_type) ? (
                                                 <label>URL
-                                                  <input type="url" value={resourceEditValues.externalUrl} onChange={(event) => setResourceEditValues((v) => ({ ...v, externalUrl: v.externalUrl }))} required />
+                                                  <input type="url" value={resourceEditValues.externalUrl} onChange={(event) => setResourceEditValues((v) => ({ ...v, externalUrl: event.target.value }))} required />
                                                 </label>
                                               ) : (
                                                 <label>Reemplazar archivo (opcional)

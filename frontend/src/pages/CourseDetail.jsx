@@ -153,7 +153,7 @@ export default function CourseDetail() {
       type: entry.resource.resource_type
     }));
     const index = resources.findIndex((entry) => entry.resource.id === resourceId);
-    if (items.length && index >= 0) setPdfToView({ items, index, page: 1 });
+    if (items.length && index >= 0) setPdfToView({ items, index });
   }
 
   function openExtraMaterial(materialId) {
@@ -174,14 +174,7 @@ export default function CourseDetail() {
       if (!current) return current;
       const index = current.index + direction;
       if (index < 0 || index >= current.items.length) return current;
-      return { ...current, index, page: 1 };
-    });
-  }
-
-  function movePdfPage(direction) {
-    setPdfToView((current) => {
-      if (!current || current.items[current.index]?.type !== 'pdf') return current;
-      return { ...current, page: Math.max(1, current.page + direction) };
+      return { ...current, index };
     });
   }
 
@@ -415,10 +408,10 @@ export default function CourseDetail() {
               </header>
               {isPdf ? (
                 <iframe
-                  key={activeResource.url + '-page-' + pdfToView.page}
+                  key={activeResource.url}
                   className="academic-pdf-modal__frame"
-                  src={activeResource.url.split('#')[0] + '#toolbar=1&navpanes=0&scrollbar=1&zoom=page-fit&page=' + pdfToView.page}
-                  title={'Visor PDF: ' + activeResource.title + ', página ' + pdfToView.page}
+                  src={activeResource.url}
+                  title={'Visor PDF: ' + activeResource.title}
                   scrolling="yes"
                   loading="eager"
                 />
@@ -431,13 +424,7 @@ export default function CourseDetail() {
                   <span>{pdfToView.index + 1} de {pdfToView.items.length}</span>
                   <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(1)} disabled={pdfToView.index === pdfToView.items.length - 1}>Material siguiente</button>
                 </div>
-                {isPdf && (
-                  <div className="academic-pdf-modal__page-navigation">
-                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => movePdfPage(-1)} disabled={pdfToView.page <= 1}>Página anterior</button>
-                    <span>Página {pdfToView.page}</span>
-                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => movePdfPage(1)}>Página siguiente</button>
-                  </div>
-                )}
+                {isPdf && <p className="academic-pdf-modal__hint">Desplázate dentro del documento para recorrer todas sus páginas.</p>}
               </footer>
             </section>
           </div>

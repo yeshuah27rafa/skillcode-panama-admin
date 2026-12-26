@@ -2,11 +2,12 @@
 // pages/CourseDetail.jsx
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import '../styles/academic.css';
+import ResourceViewer from '../components/ResourceViewer.jsx';
 
 function getExtraMaterialViewerType(material) {
   const fileName = String(material.file_name || '');
@@ -14,6 +15,237 @@ function getExtraMaterialViewerType(material) {
   return /\.pdf(?:$|[?#])/i.test(fileName) || /\.pdf(?:$|[?#])/i.test(filePath) ? 'pdf' : 'image';
 }
 
+function getOrderedContentItems(content) {
+  const blocks = (content.blocks || []).map((block, index) => ({
+    kind: 'block', block, index,
+    position: Number.isFinite(Number(block.position)) ? Number(block.position) : index
+  }));
+  const resources = (content.resources || []).map((resource, index) => ({
+    kind: 'resource', resource, index,
+    position: Number.isFinite(Number(resource.position)) ? Number(resource.position) : blocks.length + index
+  }));
+  return [...blocks, ...resources].sort((a, b) => a.position - b.position || (a.kind === 'block' ? -1 : 1));
+}
+function getNextContentPosition(content) {
+  const items = getOrderedContentItems(content);
+  return items.length ? Math.max(...items.map((item) => item.position)) + 1 : 0;
+}
+
+
+
+function PdfJsDocumentViewer({ url, title }) {
+  const containerRef = useRef(null);
+  const canvasRef = useRef(null);
+  const zoomCommitTimerRef = useRef(null);
+  const pinchRef = useRef({ distance: 0, zoom: 1 });
+  const zoomRef = useRef(1);
+  const [documentData, setDocumentData] = useState(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [zoom, setZoom] = useState(1.2);
+  const [visualZoom, setVisualZoom] = useState(1.2);
+  const [pageLayout, setPageLayout] = useState({ width: 0, height: 0 });
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const [loading, setLoading] = useState(true);
+  const [rendering, setRendering] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask;
+    setLoading(true);
+    setError('');
+    setDocumentData(null);
+    setPageNumber(1);
+    zoomRef.current = 1.2;
+    setZoom(1.2);
+    setVisualZoom(1.2);
+
+    async function loadDocument() {
+      try {
+        const pdfjsUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+        const workerUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+        const pdfjs = await import(/* @vite-ignore */ pdfjsUrl);
+        if (cancelled) return;
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        loadingTask = pdfjs.getDocument({ url, useSystemFonts: true });
+        const pdf = await loadingTask.promise;
+        if (!cancelled) setDocumentData(pdf);
+        else await pdf.destroy();
+      } catch (loadError) {
+        if (!cancelled) setError(loadError?.message || 'No se pudo abrir este documento PDF.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadDocument();
+    return () => {
+      cancelled = true;
+      if (loadingTask) loadingTask.destroy().catch(() => {});
+      if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+    };
+  }, [url]);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return undefined;
+    const updateSize = () => setContainerSize({ width: element.clientWidth, height: element.clientHeight });
+    updateSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateSize);
+      observer.observe(element);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  useEffect(() => {
+    if (!documentData || !containerSize.width || !containerSize.height || !canvasRef.current) return undefined;
+    let cancelled = false;
+    let renderTask;
+    setRendering(true);
+
+    async function renderPage() {
+      try {
+        const page = await documentData.getPage(pageNumber);
+        if (cancelled) return;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const fitScale = Math.min(
+          (containerSize.width - 24) / baseViewport.width,
+          (containerSize.height - 24) / baseViewport.height
+        );
+        const viewport = page.getViewport({ scale: Math.max(0.1, fitScale) * zoom });
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = canvas.getContext('2d', { alpha: false });
+        const pixelRatio = Math.min((window.devicePixelRatio || 1) * 1.5, 3);
+        canvas.width = Math.ceil(viewport.width * pixelRatio);
+        canvas.height = Math.ceil(viewport.height * pixelRatio);
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        setPageLayout({ width: viewport.width, height: viewport.height });
+        const transform = pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null;
+        renderTask = page.render({ canvasContext: context, viewport, transform });
+        await renderTask.promise;
+      } catch (renderError) {
+        if (!cancelled && renderError?.name !== 'RenderingCancelledException') {
+          setError('No se pudo representar esta página del PDF.');
+        }
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    }
+
+    renderPage();
+    return () => {
+      cancelled = true;
+      if (renderTask) renderTask.cancel();
+    };
+  }, [documentData, pageNumber, zoom, containerSize]);
+
+  const commitZoom = (nextZoom) => {
+    const bounded = Math.min(4, Math.max(0.6, Math.round(nextZoom * 100) / 100));
+    zoomRef.current = bounded;
+    setVisualZoom(bounded);
+    if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+    zoomCommitTimerRef.current = setTimeout(() => setZoom(bounded), 130);
+  };
+
+  useEffect(() => {
+    const stage = containerRef.current;
+    if (!stage) return undefined;
+    const distance = (touches) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+    const onTouchStart = (event) => {
+      if (event.touches.length === 2) {
+        if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+        pinchRef.current = { distance: distance(event.touches), zoom: visualZoom };
+      }
+    };
+    const onTouchMove = (event) => {
+      if (event.touches.length !== 2 || !pinchRef.current.distance) return;
+      event.preventDefault();
+      const nextDistance = distance(event.touches);
+      const ratio = nextDistance / pinchRef.current.distance;
+      const nextZoom = Math.min(4, Math.max(0.6, pinchRef.current.zoom * ratio));
+      zoomRef.current = nextZoom;
+      setVisualZoom(nextZoom);
+    };
+    const onTouchEnd = (event) => {
+      if (event.touches.length < 2 && pinchRef.current.distance) {
+        pinchRef.current.distance = 0;
+        const finalZoom = zoomRef.current;
+        setZoom(finalZoom);
+      }
+    };
+    stage.addEventListener('touchstart', onTouchStart, { passive: true });
+    stage.addEventListener('touchmove', onTouchMove, { passive: false });
+    stage.addEventListener('touchend', onTouchEnd, { passive: true });
+    stage.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      stage.removeEventListener('touchstart', onTouchStart);
+      stage.removeEventListener('touchmove', onTouchMove);
+      stage.removeEventListener('touchend', onTouchEnd);
+      stage.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [visualZoom]);
+
+  const changeZoom = (amount) => commitZoom(zoomRef.current + amount);
+  const resetZoom = () => {
+    if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+    zoomRef.current = 1.2;
+    setVisualZoom(1.2);
+    setZoom(1.2);
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0;
+      containerRef.current.scrollLeft = 0;
+    }
+  };
+
+  const scaleRatio = zoom > 0 ? visualZoom / zoom : 1;
+  const wrapperStyle = {
+    width: pageLayout.width ? pageLayout.width * scaleRatio : undefined,
+    height: pageLayout.height ? pageLayout.height * scaleRatio : undefined
+  };
+
+  return (
+    <div className="academic-pdf-viewer">
+      <div className="academic-pdf-viewer__toolbar" aria-label="Controles del PDF">
+        <div className="academic-pdf-viewer__zoom">
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(-0.2)} disabled={loading || visualZoom <= 0.6} aria-label="Alejar">−</button>
+          <span>{Math.round(visualZoom * 100)}%</span>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.2)} disabled={loading || visualZoom >= 4} aria-label="Acercar">+</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={resetZoom} disabled={loading || Math.abs(visualZoom - 1.2) < 0.01}>Ajustar</button>
+        </div>
+        {documentData && (
+          <div className="academic-pdf-viewer__pages">
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.max(1, page - 1)); if (containerRef.current) { containerRef.current.scrollTop = 0; containerRef.current.scrollLeft = 0; } }} disabled={pageNumber <= 1}>Anterior</button>
+            <span>Página {pageNumber} de {documentData.numPages}</span>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.min(documentData.numPages, page + 1)); if (containerRef.current) { containerRef.current.scrollTop = 0; containerRef.current.scrollLeft = 0; } }} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
+          </div>
+        )}
+      </div>
+      <div className="academic-pdf-viewer__stage" ref={containerRef}>
+        {(loading || rendering) && <span className="academic-pdf-viewer__status">{loading ? 'Cargando documento…' : 'Mejorando nitidez…'}</span>}
+        {error ? <p className="academic-pdf-viewer__error">{error} Comprueba que el archivo permita acceso desde el sitio.</p> : (
+          <div className="academic-pdf-viewer__canvas-wrap" style={wrapperStyle}>
+            <canvas
+              ref={canvasRef}
+              aria-label={'Página ' + pageNumber + ' de ' + title}
+              style={{ transform: 'scale(' + scaleRatio + ')', transformOrigin: 'top left' }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -127,6 +359,40 @@ export default function CourseDetail() {
     }
   }
 
+  function openContentResource(content, resourceId) {
+    const resources = getOrderedContentItems(content)
+      .filter((entry) => entry.kind === 'resource' && ['pdf', 'image'].includes(entry.resource.resource_type));
+    const items = resources.map((entry) => ({
+      url: entry.resource.external_url,
+      title: entry.resource.title,
+      type: entry.resource.resource_type
+    }));
+    const index = resources.findIndex((entry) => entry.resource.id === resourceId);
+    if (items.length && index >= 0) setPdfToView({ items, index });
+  }
+
+  function openExtraMaterial(materialId) {
+    const items = materials
+      .filter((material) => material.type === 'file' && material.file_path)
+      .map((material) => ({
+        url: material.file_path,
+        title: material.title,
+        type: getExtraMaterialViewerType(material)
+      }));
+    const selected = materials.filter((material) => material.type === 'file' && material.file_path);
+    const index = selected.findIndex((material) => material.id === materialId);
+    if (items.length && index >= 0) setPdfToView({ items, index });
+  }
+
+  function moveViewerResource(direction) {
+    setPdfToView((current) => {
+      if (!current) return current;
+      const index = current.index + direction;
+      if (index < 0 || index >= current.items.length) return current;
+      return { ...current, index };
+    });
+  }
+
   if (course === null) {
     return <div className="container page-section"><p className="loading-dots">cargando curso...</p></div>;
   }
@@ -216,27 +482,24 @@ export default function CourseDetail() {
                               <div className="academic-view__contents">
                                 {unit.contents.map((content) => (
                                   <article className="academic-view__content" key={content.id}>
-                                    <h4>{content.title}</h4>
+                                    {content.title && <h4>{content.title}</h4>}
                                     {content.summary && <p>{content.summary}</p>}
-                                    {(content.blocks || []).map((block, blockIndex) => (
-                                      block.type === 'heading' ? <h5 key={blockIndex}>{block.content}</h5> :
-                                      block.type === 'code' ? <pre key={blockIndex}><code>{block.content}</code></pre> :
-                                      <p key={blockIndex}>{block.content}</p>
-                                    ))}
-                                    {content.resources.length > 0 && (
-                                      <ul className="academic-view__resources">
-                                        {content.resources.map((resource) => (
-                                          <li key={resource.id}>
-                                            <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            {resource.resource_type === 'pdf' || resource.resource_type === 'image' ? (
-                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.external_url, title: resource.title, type: resource.resource_type })}>{resource.title} · Ver {resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
-                                            ) : (
-                                              <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>
-                                            )}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
+                                    <div className="academic-view__mixed-content">
+                                      {getOrderedContentItems(content).map((item) => item.kind === 'block' ? (
+                                        item.block.type === 'heading' ? <h5 key={'block-' + item.index}>{item.block.content}</h5> :
+                                        item.block.type === 'code' ? <pre key={'block-' + item.index}><code>{item.block.content}</code></pre> :
+                                        <p key={'block-' + item.index}>{item.block.content}</p>
+                                      ) : (
+                                        <div className="academic-view__resource" key={'resource-' + item.resource.id}>
+                                          <span className="tag">{item.resource.resource_type.toUpperCase()}</span>
+                                          {item.resource.resource_type === 'pdf' || item.resource.resource_type === 'image' ? (
+                                            <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => openContentResource(content, item.resource.id)}>{item.resource.title} · Ver {item.resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
+                                          ) : (
+                                            <ResourceViewer resource={item.resource} />
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
                                     {isEnrolled && (
                                       <button
                                         type="button"
@@ -286,11 +549,7 @@ export default function CourseDetail() {
                           <button
                             type="button"
                             className="academic-resource-link academic-resource-link--button"
-                            onClick={() => setPdfToView({
-                              url: material.file_path,
-                              title: material.title,
-                              type: getExtraMaterialViewerType(material)
-                            })}
+                            onClick={() => openExtraMaterial(material.id)}
                           >
                             Ver {getExtraMaterialViewerType(material) === 'pdf' ? 'PDF' : 'imagen'}: {material.file_name}
                           </button>
@@ -347,26 +606,38 @@ export default function CourseDetail() {
           </aside>
         </div>
       </div>
-      {pdfToView && (
-        <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setPdfToView(null);
-        }}>
-          <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
-            <header className="academic-pdf-modal__header">
-              <h2 id="academic-pdf-title">{pdfToView.title}</h2>
-              <div className="academic-pdf-modal__actions">
-                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
-                <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
-              </div>
-            </header>
-            {pdfToView.type === 'image' ? (
-              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
-            ) : (
-              <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
-            )}
-          </section>
-        </div>
-      )}
+      {pdfToView && (() => {
+        const activeResource = pdfToView.items[pdfToView.index];
+        const isPdf = activeResource?.type === 'pdf';
+        return (
+          <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPdfToView(null);
+          }}>
+            <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
+              <header className="academic-pdf-modal__header">
+                <h2 id="academic-pdf-title">{activeResource.title}</h2>
+                <div className="academic-pdf-modal__actions">
+                  <a className="btn btn-outline btn-sm-like" href={activeResource.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
+                  <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
+                </div>
+              </header>
+              {isPdf ? (
+                <PdfJsDocumentViewer key={activeResource.url} url={activeResource.url} title={activeResource.title} />
+              ) : (
+                <img className="academic-pdf-modal__image" src={activeResource.url} alt={activeResource.title} loading="lazy" decoding="async" />
+              )}
+              <footer className="academic-pdf-modal__navigation" aria-label="Navegación del material">
+                <div className="academic-pdf-modal__resource-navigation">
+                  <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(-1)} disabled={pdfToView.index === 0}>Material anterior</button>
+                  <span>{pdfToView.index + 1} de {pdfToView.items.length}</span>
+                  <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(1)} disabled={pdfToView.index === pdfToView.items.length - 1}>Material siguiente</button>
+                </div>
+                
+              </footer>
+            </section>
+          </div>
+        );
+      })()}
     </section>
   );
 }

@@ -351,8 +351,6 @@ admin.get('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async
 });
 
 admin.post('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async (req, res) => {
-  const error = requiredText(req.body.title, 'El título');
-  if (error) return res.status(400).json({ error });
   const types = ['lesson', 'reading', 'exercise', 'video', 'activity'];
   const contentType = req.body.contentType || 'lesson';
   if (!types.includes(contentType)) return res.status(400).json({ error: 'Tipo de contenido inválido.' });
@@ -366,7 +364,7 @@ admin.post('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), asyn
   const inserted = await pool.query(
     `INSERT INTO course_contents (unit_id, title, summary, content_type, blocks, estimated_minutes, position, is_published)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8) RETURNING *`,
-    [req.params.unitId, req.body.title.trim(), String(req.body.summary || ''), contentType, blocks, minutes, positionValue(req.body.position), req.body.isPublished !== false]
+    [req.params.unitId, String(req.body.title || '').trim(), String(req.body.summary || ''), contentType, blocks, minutes, positionValue(req.body.position), req.body.isPublished !== false]
   );
   res.status(201).json({ content: inserted.rows[0] });
 });
@@ -375,7 +373,6 @@ admin.put('/contents/:id', requireCourseScope('id', 'content'), async (req, res)
   const current = await pool.query('SELECT * FROM course_contents WHERE id = $1', [req.params.id]);
   if (current.rowCount === 0) return res.status(404).json({ error: 'Contenido no encontrado.' });
   const title = req.body.title === undefined ? current.rows[0].title : String(req.body.title).trim();
-  if (!title) return res.status(400).json({ error: 'El título es obligatorio.' });
   const type = req.body.contentType || current.rows[0].content_type;
   if (!['lesson', 'reading', 'exercise', 'video', 'activity'].includes(type)) {
     return res.status(400).json({ error: 'Tipo de contenido inválido.' });
@@ -472,6 +469,20 @@ admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'co
     }
   }
 
+  let resourceMetadata = {};
+  if (typeof req.body.metadata === 'string') {
+    try {
+      const parsedMetadata = JSON.parse(req.body.metadata);
+      if (parsedMetadata && typeof parsedMetadata === 'object' && !Array.isArray(parsedMetadata)) {
+        resourceMetadata = parsedMetadata;
+      }
+    } catch {
+      return res.status(400).json({ error: 'Los metadatos del recurso no tienen un formato válido.' });
+    }
+  } else if (req.body.metadata && typeof req.body.metadata === 'object' && !Array.isArray(req.body.metadata)) {
+    resourceMetadata = req.body.metadata;
+  }
+
   const max = await pool.query('SELECT COALESCE(MAX(position), -1) AS max FROM content_resources WHERE content_id = $1', [req.params.contentId]);
   const inserted = await pool.query(
     `INSERT INTO content_resources
@@ -481,10 +492,67 @@ admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'co
       req.params.contentId, resourceType, req.body.title.trim(), String(req.body.description || ''),
       externalUrl, objectPath, fileName, mimeType, sizeBytes,
       positionValue(req.body.position, Number(max.rows[0].max) + 1),
-      JSON.stringify(req.body.metadata && typeof req.body.metadata === 'object' ? req.body.metadata : {})
+      JSON.stringify(resourceMetadata)
     ]
   );
   res.status(201).json({ resource: inserted.rows[0] });
+});
+
+admin.put('/resources/:id', requireCourseScope('id', 'resource'), handleUpload, async (req, res) => {
+  const currentResult = await pool.query('SELECT * FROM content_resources WHERE id = $1', [req.params.id]);
+  if (currentResult.rowCount === 0) return res.status(404).json({ error: 'Recurso no encontrado.' });
+  const current = currentResult.rows[0];
+  const title = req.body.title === undefined ? current.title : String(req.body.title).trim();
+  if (!title) return res.status(400).json({ error: 'El título es obligatorio.' });
+
+  let externalUrl = current.external_url;
+  let objectPath = current.storage_object_path;
+  let fileName = current.file_name;
+  let mimeType = current.mime_type;
+  let sizeBytes = current.size_bytes;
+  let uploadedPath = null;
+
+  if (req.file) {
+    const detectedType = req.file.mimetype === 'application/pdf' ? 'pdf' : 'image';
+    if (detectedType !== current.resource_type) {
+      return res.status(400).json({ error: 'El archivo debe conservar el tipo actual del recurso.' });
+    }
+    if (!isStorageConfigured()) return res.status(503).json({ error: 'El almacenamiento de archivos no está configurado.' });
+    try {
+      const uploaded = await uploadMaterialFile(req.file);
+      externalUrl = uploaded.publicUrl;
+      objectPath = uploaded.objectPath;
+      uploadedPath = uploaded.objectPath;
+      fileName = req.file.originalname;
+      mimeType = req.file.mimetype;
+      sizeBytes = req.file.size;
+    } catch (error) {
+      return res.status(502).json({ error: error.message });
+    }
+  } else if (['link', 'canva', 'video'].includes(current.resource_type) && req.body.externalUrl !== undefined) {
+    externalUrl = String(req.body.externalUrl || '').trim();
+    if (!isHttpUrl(externalUrl)) return res.status(400).json({ error: 'La URL debe comenzar con http:// o https://.' });
+  }
+
+  try {
+    const updated = await pool.query(
+      `UPDATE content_resources
+       SET title = $1, external_url = $2, storage_object_path = $3,
+           file_name = $4, mime_type = $5, size_bytes = $6,
+           description = $7, position = $8, updated_at = now()
+       WHERE id = $9 RETURNING *`,
+      [title, externalUrl, objectPath, fileName, mimeType, sizeBytes,
+        req.body.description === undefined ? current.description : String(req.body.description),
+        positionValue(req.body.position, current.position), req.params.id]
+    );
+    if (uploadedPath && current.storage_object_path) {
+      await deleteMaterialFile(current.storage_object_path).catch(() => {});
+    }
+    return res.json({ resource: updated.rows[0] });
+  } catch (error) {
+    if (uploadedPath) await deleteMaterialFile(uploadedPath).catch(() => {});
+    throw error;
+  }
 });
 
 admin.delete('/resources/:id', requireCourseScope('id', 'resource'), async (req, res) => {

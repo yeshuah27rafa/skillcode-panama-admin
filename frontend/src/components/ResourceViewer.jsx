@@ -6,10 +6,10 @@ function getEmbedTarget(rawUrl) {
     if (!input) return null;
 
     // Canva entrega un fragmento HTML; extraemos el src del iframe y su proporción.
-    const iframeMatch = input.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i);
-    const ratioMatch = input.match(/padding-top\\s*:\\s*([\\d.]+)%/i);
+    const iframeMatch = input.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i);
+    const ratioMatch = input.match(/padding-top\s*:\s*([\d.]+)%/i);
     const source = iframeMatch ? iframeMatch[1].replace(/&amp;/g, '&') : input;
-    const url = new URL(/^https?:\\/\\//i.test(source) ? source : 'https://' + source);
+    const url = new URL(/^https?:\/\//i.test(source) ? source : 'https://' + source);
     const hostname = url.hostname.toLowerCase();
     const host = hostname.startsWith('www.') ? hostname.slice(4) : hostname;
     if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {

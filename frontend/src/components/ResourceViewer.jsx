@@ -20,6 +20,9 @@ function getEmbedTarget(rawUrl) {
         ? { type: 'youtube', url: 'https://www.youtube-nocookie.com/embed/' + id }
         : null;
     }
+    if (host === 'canva.link') {
+      return { type: 'canva', url: url.toString() };
+    }
     if (host === 'canva.com' || host.endsWith('.canva.com') || host === 'canva.site') {
       const pathParts = url.pathname.split('/').filter(Boolean);
       const designIndex = pathParts.indexOf('design');

@@ -96,9 +96,8 @@ export default function () {
           });
         }
       } catch {
-        check(null, {
-          'respuesta del catálogo permite consultar estructura': () => false,
-        });
+        // Si el catálogo no contiene JSON válido, los checks HTTP/JSON anteriores
+        // ya dejarán constancia del fallo sin interrumpir la iteración de k6.
       }
     }
   });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-function getEmbedTarget(rawUrl) {
+function getEmbedTarget(rawUrl, savedAspectRatio) {
   try {
     const input = String(rawUrl || '').trim();
     if (!input) return null;
@@ -37,7 +37,7 @@ function getEmbedTarget(rawUrl) {
       if (designId && /^[A-Za-z0-9_-]+$/.test(designId) && hasViewPath) {
         // Conserva el identificador completo del diseño y cualquier segmento de la URL oficial.
         url.searchParams.set('embed', '');
-        const aspectRatio = ratioMatch ? 100 / Number(ratioMatch[1]) : null;
+        const aspectRatio = ratioMatch ? 100 / Number(ratioMatch[1]) : Number(savedAspectRatio) || null;
         return {
           type: 'canva',
           url: url.toString(),
@@ -54,7 +54,7 @@ function getEmbedTarget(rawUrl) {
 
 export default function ResourceViewer({ resource }) {
   const [isOpen, setIsOpen] = useState(false);
-  const target = getEmbedTarget(resource.external_url || '');
+  const target = getEmbedTarget(resource.external_url || '', resource.metadata?.embedAspectRatio);
   if (!target) {
     return <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>;
   }

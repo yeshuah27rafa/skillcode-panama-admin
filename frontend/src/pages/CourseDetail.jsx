@@ -119,7 +119,7 @@ function PdfJsDocumentViewer({ url, title }) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const context = canvas.getContext('2d', { alpha: false });
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
+        const pixelRatio = Math.min((window.devicePixelRatio || 1) * 1.5, 3);
         canvas.width = Math.ceil(viewport.width * pixelRatio);
         canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = viewport.width + 'px';

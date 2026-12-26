@@ -21,8 +21,12 @@ function getEmbedTarget(rawUrl) {
         : null;
     }
     if (host === 'canva.com' || host.endsWith('.canva.com')) {
-      const match = url.pathname.match(/\\/design\\/([A-Za-z0-9_-]+)/);
-      return match ? { type: 'canva', url: 'https://www.canva.com/design/' + match[1] + '/view?embed' } : null;
+      const pathParts = url.pathname.split('/').filter(Boolean);
+      const designIndex = pathParts.indexOf('design');
+      const designId = designIndex >= 0 ? pathParts[designIndex + 1] : null;
+      return designId && /^[A-Za-z0-9_-]+$/.test(designId)
+        ? { type: 'canva', url: 'https://www.canva.com/design/' + designId + '/view?embed' }
+        : null;
     }
     return null;
   } catch {

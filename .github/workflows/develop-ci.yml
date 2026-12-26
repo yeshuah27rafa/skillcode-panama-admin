@@ -143,7 +143,7 @@ jobs:
           echo "Módulos: $MODULE_COUNT; módulos heredados: $LEGACY_MODULE_COUNT; migraciones: $MIGRATION_COUNT; columnas de consentimiento: $CONSENT_COLUMNS"
           test "$MODULE_COUNT" = "3"
           test "$LEGACY_MODULE_COUNT" = "2"
-          test "$MIGRATION_COUNT" = "7"
+          test "$MIGRATION_COUNT" = "8"
           test "$CONSENT_COLUMNS" = "2"
           test "$STORAGE_PATH" = "legacy/material.pdf"
         working-directory: backend

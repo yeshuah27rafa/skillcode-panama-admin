@@ -7,6 +7,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import '../styles/academic.css';
+import ResourceViewer from '../components/ResourceViewer.jsx';
 
 function getExtraMaterialViewerType(material) {
   const fileName = String(material.file_name || '');
@@ -231,7 +232,7 @@ export default function CourseDetail() {
                                             {resource.resource_type === 'pdf' || resource.resource_type === 'image' ? (
                                               <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.external_url, title: resource.title, type: resource.resource_type })}>{resource.title} · Ver {resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
                                             ) : (
-                                              <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>
+                                              <ResourceViewer resource={resource} />
                                             )}
                                           </li>
                                         ))}
@@ -362,7 +363,7 @@ export default function CourseDetail() {
             {pdfToView.type === 'image' ? (
               <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
             ) : (
-              <iframe className="academic-pdf-modal__frame" src={pdfToView.url} title={'Visor PDF: ' + pdfToView.title} />
+              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=1&scrollbar=1&view=FitH'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" />
             )}
           </section>
         </div>

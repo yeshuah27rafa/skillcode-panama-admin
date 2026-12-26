@@ -469,6 +469,20 @@ admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'co
     }
   }
 
+  let resourceMetadata = {};
+  if (typeof req.body.metadata === 'string') {
+    try {
+      const parsedMetadata = JSON.parse(req.body.metadata);
+      if (parsedMetadata && typeof parsedMetadata === 'object' && !Array.isArray(parsedMetadata)) {
+        resourceMetadata = parsedMetadata;
+      }
+    } catch {
+      return res.status(400).json({ error: 'Los metadatos del recurso no tienen un formato válido.' });
+    }
+  } else if (req.body.metadata && typeof req.body.metadata === 'object' && !Array.isArray(req.body.metadata)) {
+    resourceMetadata = req.body.metadata;
+  }
+
   const max = await pool.query('SELECT COALESCE(MAX(position), -1) AS max FROM content_resources WHERE content_id = $1', [req.params.contentId]);
   const inserted = await pool.query(
     `INSERT INTO content_resources
@@ -478,7 +492,7 @@ admin.post('/contents/:contentId/resources', requireCourseScope('contentId', 'co
       req.params.contentId, resourceType, req.body.title.trim(), String(req.body.description || ''),
       externalUrl, objectPath, fileName, mimeType, sizeBytes,
       positionValue(req.body.position, Number(max.rows[0].max) + 1),
-      JSON.stringify(req.body.metadata && typeof req.body.metadata === 'object' ? req.body.metadata : {})
+      JSON.stringify(resourceMetadata)
     ]
   );
   res.status(201).json({ resource: inserted.rows[0] });

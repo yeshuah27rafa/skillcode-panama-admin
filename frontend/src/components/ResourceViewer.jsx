@@ -3,13 +3,12 @@ import { useState } from 'react';
 function getEmbedTarget(rawUrl) {
   try {
     const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    const hostname = url.hostname.toLowerCase();
+    const host = hostname.startsWith('www.') ? hostname.slice(4) : hostname;
     if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
-      const id = url.pathname.startsWith('/shorts/')
+      const id = ['/shorts/', '/embed/', '/live/'].some((prefix) => url.pathname.startsWith(prefix))
         ? url.pathname.split('/')[2]
-        : url.pathname.startsWith('/embed/')
-          ? url.pathname.split('/')[2]
-          : url.searchParams.get('v');
+        : url.searchParams.get('v');
       return id && /^[A-Za-z0-9_-]{6,}$/.test(id)
         ? { type: 'youtube', url: 'https://www.youtube-nocookie.com/embed/' + id }
         : null;

@@ -31,6 +31,12 @@ function normalizeExternalResourceUrl(value) {
   return (iframeMatch ? iframeMatch[1].replace(/&amp;/g, '&') : input).trim();
 }
 
+function getExternalResourceAspectRatio(value) {
+  const match = String(value || '').match(/padding-top\s*:\s*([\d.]+)%/i);
+  const ratio = match ? 100 / Number(match[1]) : null;
+  return ratio && Number.isFinite(ratio) ? ratio : null;
+}
+
 export default function AdminAcademicStructure() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -192,6 +198,8 @@ export default function AdminAcademicStructure() {
         data.append('title', title);
         data.append('resourceType', 'link');
         data.append('externalUrl', normalizeExternalResourceUrl(values.externalUrl));
+        const embedAspectRatio = getExternalResourceAspectRatio(values.externalUrl);
+        if (embedAspectRatio) data.append('metadata', JSON.stringify({ embedAspectRatio }));
         data.append('position', String(getNextContentPosition(current.parent)));
         await api.manageCreateResource(current.parent.id, data);
       }

@@ -2,7 +2,7 @@
 // pages/CourseDetail.jsx
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -29,6 +29,130 @@ function getOrderedContentItems(content) {
 function getNextContentPosition(content) {
   const items = getOrderedContentItems(content);
   return items.length ? Math.max(...items.map((item) => item.position)) + 1 : 0;
+}
+
+
+function PdfJsDocumentViewer({ url, title }) {
+  const containerRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [documentData, setDocumentData] = useState(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const [loading, setLoading] = useState(true);
+  const [rendering, setRendering] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask;
+    setLoading(true);
+    setError('');
+    setDocumentData(null);
+    setPageNumber(1);
+    setZoom(1);
+
+    async function loadDocument() {
+      try {
+        const pdfjsUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+        const workerUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+        const pdfjs = await import(/* @vite-ignore */ pdfjsUrl);
+        if (cancelled) return;
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        loadingTask = pdfjs.getDocument({ url, useSystemFonts: true });
+        const pdf = await loadingTask.promise;
+        if (!cancelled) setDocumentData(pdf);
+        else await pdf.destroy();
+      } catch (loadError) {
+        if (!cancelled) setError(loadError?.message || 'No se pudo abrir este documento PDF.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadDocument();
+    return () => {
+      cancelled = true;
+      if (loadingTask) loadingTask.destroy();
+    };
+  }, [url]);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return undefined;
+    const updateSize = () => setContainerSize({ width: element.clientWidth, height: element.clientHeight });
+    updateSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateSize);
+      observer.observe(element);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  useEffect(() => {
+    if (!documentData || !containerSize.width || !containerSize.height || !canvasRef.current) return undefined;
+    let cancelled = false;
+    let renderTask;
+    setRendering(true);
+
+    async function renderPage() {
+      try {
+        const page = await documentData.getPage(pageNumber);
+        if (cancelled) return;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const fitScale = Math.min((containerSize.width - 24) / baseViewport.width, (containerSize.height - 24) / baseViewport.height);
+        const viewport = page.getViewport({ scale: Math.max(0.1, fitScale) * zoom });
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d', { alpha: false });
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewport.width * pixelRatio);
+        canvas.height = Math.floor(viewport.height * pixelRatio);
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        renderTask = page.render({ canvasContext: context, viewport });
+        await renderTask.promise;
+      } catch (renderError) {
+        if (!cancelled && renderError?.name !== 'RenderingCancelledException') setError('No se pudo representar esta página del PDF.');
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    }
+
+    renderPage();
+    return () => {
+      cancelled = true;
+      if (renderTask) renderTask.cancel();
+    };
+  }, [documentData, pageNumber, zoom, containerSize]);
+
+  const changeZoom = (amount) => setZoom((current) => Math.min(3, Math.max(0.5, Math.round((current + amount) * 100) / 100)));
+
+  return (
+    <div className="academic-pdf-viewer">
+      <div className="academic-pdf-viewer__toolbar" aria-label="Controles del PDF">
+        <div className="academic-pdf-viewer__zoom">
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(-0.25)} disabled={loading || zoom <= 0.5} aria-label="Alejar">−</button>
+          <span>{Math.round(zoom * 100)}%</span>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.25)} disabled={loading || zoom >= 3} aria-label="Acercar">+</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setZoom(1)} disabled={loading || zoom === 1}>Ajustar</button>
+        </div>
+        {documentData && (
+          <div className="academic-pdf-viewer__pages">
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setPageNumber((page) => Math.max(1, page - 1))} disabled={pageNumber <= 1}>Anterior</button>
+            <span>Página {pageNumber} de {documentData.numPages}</span>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setPageNumber((page) => Math.min(documentData.numPages, page + 1))} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
+          </div>
+        )}
+      </div>
+      <div className="academic-pdf-viewer__stage" ref={containerRef}>
+        {(loading || rendering) && <span className="academic-pdf-viewer__status">{loading ? 'Cargando documento…' : 'Preparando página…'}</span>}
+        {error ? <p className="academic-pdf-viewer__error">{error} Comprueba que el archivo permita acceso desde el sitio.</p> : <canvas ref={canvasRef} aria-label={'Página ' + pageNumber + ' de ' + title} />}
+      </div>
+    </div>
+  );
 }
 
 export default function CourseDetail() {
@@ -166,7 +290,7 @@ export default function CourseDetail() {
       }));
     const selected = materials.filter((material) => material.type === 'file' && material.file_path);
     const index = selected.findIndex((material) => material.id === materialId);
-    if (items.length && index >= 0) setPdfToView({ items, index, page: 1 });
+    if (items.length && index >= 0) setPdfToView({ items, index });
   }
 
   function moveViewerResource(direction) {
@@ -407,14 +531,7 @@ export default function CourseDetail() {
                 </div>
               </header>
               {isPdf ? (
-                <iframe
-                  key={activeResource.url}
-                  className="academic-pdf-modal__frame"
-                  src={activeResource.url}
-                  title={'Visor PDF: ' + activeResource.title}
-                  scrolling="yes"
-                  loading="eager"
-                />
+                <PdfJsDocumentViewer key={activeResource.url} url={activeResource.url} title={activeResource.title} />
               ) : (
                 <img className="academic-pdf-modal__image" src={activeResource.url} alt={activeResource.title} loading="lazy" decoding="async" />
               )}
@@ -424,7 +541,7 @@ export default function CourseDetail() {
                   <span>{pdfToView.index + 1} de {pdfToView.items.length}</span>
                   <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(1)} disabled={pdfToView.index === pdfToView.items.length - 1}>Material siguiente</button>
                 </div>
-                {isPdf && <p className="academic-pdf-modal__hint">Desplázate dentro del documento para recorrer todas sus páginas.</p>}
+                
               </footer>
             </section>
           </div>

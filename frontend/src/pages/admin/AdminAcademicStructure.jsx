@@ -467,8 +467,8 @@ export default function AdminAcademicStructure() {
                               <article className="academic-content" key={content.id}>
                                 <div className="academic-content__head">
                                   <div>
-                                    <span className="academic-node__eyebrow">Orden {moduleIndex + 1}.{unitIndex + 1}.{contentIndex + 1}</span>
                                     <h4>{content.title || ('Contenido ' + (moduleIndex + 1) + '.' + (unitIndex + 1) + '.' + (contentIndex + 1))}</h4>
+                                    <span className="academic-node__eyebrow">Orden {moduleIndex + 1}.{unitIndex + 1}.{contentIndex + 1}</span>
                                     <span className="academic-content__meta">{content.content_type} · Textos: {(content.blocks || []).length} · Recursos: {content.resources.length}</span>
                                   </div>
                                   <div className="academic-node__actions">

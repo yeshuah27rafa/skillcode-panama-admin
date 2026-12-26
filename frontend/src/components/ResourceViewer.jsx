@@ -3,7 +3,13 @@ import { useState } from 'react';
 function getEmbedTarget(rawUrl) {
   try {
     const input = String(rawUrl || '').trim();
-    const url = new URL(/^https?:\/\//i.test(input) ? input : 'https://' + input);
+    if (!input) return null;
+
+    // Canva entrega un fragmento HTML; extraemos el src del iframe y su proporción.
+    const iframeMatch = input.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i);
+    const ratioMatch = input.match(/padding-top\\s*:\\s*([\\d.]+)%/i);
+    const source = iframeMatch ? iframeMatch[1].replace(/&amp;/g, '&') : input;
+    const url = new URL(/^https?:\\/\\//i.test(source) ? source : 'https://' + source);
     const hostname = url.hostname.toLowerCase();
     const host = hostname.startsWith('www.') ? hostname.slice(4) : hostname;
     if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
@@ -23,14 +29,20 @@ function getEmbedTarget(rawUrl) {
     if (host === 'canva.link') {
       return { type: 'canva-short', url: url.toString() };
     }
-    if (host === 'canva.com' || host.endsWith('.canva.com') || host === 'canva.site') {
+    if (host === 'canva.com' || host.endsWith('.canva.com')) {
       const pathParts = url.pathname.split('/').filter(Boolean);
       const designIndex = pathParts.indexOf('design');
-      const pathId = designIndex >= 0 ? pathParts[designIndex + 1] : null;
-      const queryId = url.searchParams.get('utm_content') || url.searchParams.get('design');
-      const designId = pathId || queryId;
-      if (designId && /^[A-Za-z0-9_-]+$/.test(designId)) {
-        return { type: 'canva', url: 'https://www.canva.com/design/' + designId + '/view?embed' };
+      const designId = designIndex >= 0 ? pathParts[designIndex + 1] : null;
+      const hasViewPath = pathParts[pathParts.length - 1] === 'view';
+      if (designId && /^[A-Za-z0-9_-]+$/.test(designId) && hasViewPath) {
+        // Conserva el identificador completo del diseño y cualquier segmento de la URL oficial.
+        url.searchParams.set('embed', '');
+        const aspectRatio = ratioMatch ? 100 / Number(ratioMatch[1]) : null;
+        return {
+          type: 'canva',
+          url: url.toString(),
+          aspectRatio: aspectRatio && Number.isFinite(aspectRatio) ? aspectRatio : null
+        };
       }
       return null;
     }
@@ -71,7 +83,7 @@ export default function ResourceViewer({ resource }) {
         </div>
       )}
       {isOpen && !isCanvaShort && (
-        <div className="academic-resource-viewer__frame">
+        <div className="academic-resource-viewer__frame" style={target.aspectRatio ? { aspectRatio: String(target.aspectRatio) } : undefined}>
           <iframe
             src={target.url}
             title={resource.title}

@@ -910,3 +910,17 @@
     padding: 0.25rem;
   }
 }
+
+/* El lienzo se alinea desde la esquina superior izquierda al ampliar,
+   para que el scroll permita alcanzar todos sus bordes. */
+.academic-pdf-viewer__stage {
+  align-items: flex-start;
+  justify-content: flex-start;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+.academic-pdf-viewer__stage canvas {
+  flex: 0 0 auto;
+  margin: 0 auto;
+  image-rendering: auto;
+}

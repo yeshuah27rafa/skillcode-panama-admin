@@ -32,9 +32,11 @@ function getNextContentPosition(content) {
 }
 
 
+
 function PdfJsDocumentViewer({ url, title }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const pinchRef = useRef({ distance: 0, zoom: 1 });
   const [documentData, setDocumentData] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [zoom, setZoom] = useState(1);
@@ -105,10 +107,11 @@ function PdfJsDocumentViewer({ url, title }) {
         const fitScale = Math.min((containerSize.width - 24) / baseViewport.width, (containerSize.height - 24) / baseViewport.height);
         const viewport = page.getViewport({ scale: Math.max(0.1, fitScale) * zoom });
         const canvas = canvasRef.current;
+        if (!canvas) return;
         const context = canvas.getContext('2d', { alpha: false });
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(viewport.width * pixelRatio);
-        canvas.height = Math.floor(viewport.height * pixelRatio);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.ceil(viewport.width * pixelRatio);
+        canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = viewport.width + 'px';
         canvas.style.height = viewport.height + 'px';
         const transform = pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null;
@@ -128,7 +131,50 @@ function PdfJsDocumentViewer({ url, title }) {
     };
   }, [documentData, pageNumber, zoom, containerSize]);
 
-  const changeZoom = (amount) => setZoom((current) => Math.min(3, Math.max(0.5, Math.round((current + amount) * 100) / 100)));
+  useEffect(() => {
+    const stage = containerRef.current;
+    if (!stage) return undefined;
+    const distance = (touches) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    const onTouchStart = (event) => {
+      if (event.touches.length === 2) {
+        pinchRef.current = { distance: distance(event.touches), zoom };
+      }
+    };
+    const onTouchMove = (event) => {
+      if (event.touches.length !== 2 || !pinchRef.current.distance) return;
+      event.preventDefault();
+      const nextDistance = distance(event.touches);
+      const ratio = nextDistance / pinchRef.current.distance;
+      const nextZoom = Math.min(4, Math.max(0.5, pinchRef.current.zoom * ratio));
+      setZoom(Math.round(nextZoom * 100) / 100);
+    };
+    const onTouchEnd = (event) => {
+      if (event.touches.length < 2) pinchRef.current = { distance: 0, zoom: 1 };
+    };
+    stage.addEventListener('touchstart', onTouchStart, { passive: true });
+    stage.addEventListener('touchmove', onTouchMove, { passive: false });
+    stage.addEventListener('touchend', onTouchEnd, { passive: true });
+    stage.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      stage.removeEventListener('touchstart', onTouchStart);
+      stage.removeEventListener('touchmove', onTouchMove);
+      stage.removeEventListener('touchend', onTouchEnd);
+      stage.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [zoom]);
+
+  const changeZoom = (amount) => setZoom((current) => Math.min(4, Math.max(0.5, Math.round((current + amount) * 100) / 100)));
+  const resetZoom = () => {
+    setZoom(1);
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0;
+      containerRef.current.scrollLeft = 0;
+    }
+  };
 
   return (
     <div className="academic-pdf-viewer">
@@ -136,20 +182,22 @@ function PdfJsDocumentViewer({ url, title }) {
         <div className="academic-pdf-viewer__zoom">
           <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(-0.25)} disabled={loading || zoom <= 0.5} aria-label="Alejar">−</button>
           <span>{Math.round(zoom * 100)}%</span>
-          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.25)} disabled={loading || zoom >= 3} aria-label="Acercar">+</button>
-          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setZoom(1)} disabled={loading || zoom === 1}>Ajustar</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.25)} disabled={loading || zoom >= 4} aria-label="Acercar">+</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={resetZoom} disabled={loading || zoom === 1}>Ajustar</button>
         </div>
         {documentData && (
           <div className="academic-pdf-viewer__pages">
-            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setPageNumber((page) => Math.max(1, page - 1))} disabled={pageNumber <= 1}>Anterior</button>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.max(1, page - 1)); if (containerRef.current) containerRef.current.scrollTop = 0; }} disabled={pageNumber <= 1}>Anterior</button>
             <span>Página {pageNumber} de {documentData.numPages}</span>
-            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => setPageNumber((page) => Math.min(documentData.numPages, page + 1))} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.min(documentData.numPages, page + 1)); if (containerRef.current) containerRef.current.scrollTop = 0; }} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
           </div>
         )}
       </div>
       <div className="academic-pdf-viewer__stage" ref={containerRef}>
         {(loading || rendering) && <span className="academic-pdf-viewer__status">{loading ? 'Cargando documento…' : 'Preparando página…'}</span>}
-        {error ? <p className="academic-pdf-viewer__error">{error} Comprueba que el archivo permita acceso desde el sitio.</p> : <canvas ref={canvasRef} aria-label={'Página ' + pageNumber + ' de ' + title} />}
+        {error ? <p className="academic-pdf-viewer__error">{error} Comprueba que el archivo permita acceso desde el sitio.</p> : (
+          <canvas key={pageNumber + '-' + zoom} ref={canvasRef} aria-label={'Página ' + pageNumber + ' de ' + title} />
+        )}
       </div>
     </div>
   );

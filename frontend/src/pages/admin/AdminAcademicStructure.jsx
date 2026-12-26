@@ -24,6 +24,9 @@ export default function AdminAcademicStructure() {
   const [editingItem, setEditingItem] = useState(null);
   const [editValues, setEditValues] = useState({ title: '', description: '' });
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [editingResource, setEditingResource] = useState(null);
+  const [resourceEditValues, setResourceEditValues] = useState({ title: '', externalUrl: '' });
+  const [replacementFile, setReplacementFile] = useState(null);
 
   async function loadStructure() {
     setError('');
@@ -159,6 +162,11 @@ export default function AdminAcademicStructure() {
         await api.manageUpdateContent(current.parent.id, {
           title, summary: values.description.trim(), blocks: existingBlocks
         });
+      } else if (current.type === 'editText') {
+        const blocks = Array.isArray(current.parent.blocks) ? [...current.parent.blocks] : [];
+        if (!blocks[current.parent.blockIndex]) throw new Error('El bloque de texto ya no existe.');
+        blocks[current.parent.blockIndex] = { ...blocks[current.parent.blockIndex], content: values.body };
+        await api.manageUpdateContent(current.parent.id, { blocks });
       } else if (current.type === 'text') {
         const body = values.body.trim();
         if (!body) throw new Error('Escribe el texto que deseas agregar.');
@@ -195,6 +203,53 @@ export default function AdminAcademicStructure() {
 
   function addLink(content) {
     openInlineForm('resource', content);
+  }
+
+  function editTextBlock(content, blockIndex) {
+    setInlineForm({ type: 'editText', parent: { ...content, blockIndex } });
+    setFormValues({ title: '', description: '', body: content.blocks?.[blockIndex]?.content || '', externalUrl: '' });
+  }
+
+  async function deleteTextBlock(content, blockIndex) {
+    await runAction(async () => {
+      const blocks = (content.blocks || []).filter((_, index) => index !== blockIndex);
+      await api.manageUpdateContent(content.id, { blocks });
+    });
+  }
+
+  function startResourceEdit(resource) {
+    setEditingResource(resource);
+    setResourceEditValues({ title: resource.title || '', externalUrl: resource.external_url || '' });
+    setReplacementFile(null);
+    setError('');
+  }
+
+  async function saveResourceEdit(event) {
+    event.preventDefault();
+    if (!editingResource || !resourceEditValues.title.trim()) return;
+    const data = new FormData();
+    data.append('title', resourceEditValues.title.trim());
+    if (['link', 'canva', 'video'].includes(editingResource.resource_type)) {
+      data.append('externalUrl', resourceEditValues.externalUrl.trim());
+    }
+    if (replacementFile) data.append('file', replacementFile);
+    const saved = await runAction(() => api.manageUpdateResource(editingResource.id, data));
+    if (saved) {
+      setEditingResource(null);
+      setReplacementFile(null);
+    }
+  }
+
+  async function moveItem(type, items, index, direction) {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= items.length) return;
+    const current = items[index];
+    const neighbor = items[nextIndex];
+    const update = type === 'module' ? api.manageUpdateModule : type === 'unit' ? api.manageUpdateUnit : api.manageUpdateContent;
+    await runAction(async () => {
+      await update(current.id, { position: neighbor.position });
+      await update(neighbor.id, { position: current.position });
+    });
   }
 
   function addFile(content, file) {
@@ -324,6 +379,8 @@ export default function AdminAcademicStructure() {
                     {module.description && <p>{module.description}</p>}
                   </div>
                   <div className="academic-node__actions">
+                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('module', modules, moduleIndex, -1)} disabled={working || moduleIndex === 0} aria-label="Subir módulo">↑</button>
+                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('module', modules, moduleIndex, 1)} disabled={working || moduleIndex === modules.length - 1} aria-label="Bajar módulo">↓</button>
                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editModule(module)} disabled={working}>Editar</button>
                     <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el módulo', () => api.manageDeleteModule(module.id))} disabled={working}>Eliminar</button>
                     <button type="button" className="btn btn-primary btn-sm-like" onClick={() => openInlineForm('unit', module)} disabled={working}>+ Unidad</button>
@@ -357,6 +414,8 @@ export default function AdminAcademicStructure() {
                             {unit.description && <p>{unit.description}</p>}
                           </div>
                           <div className="academic-node__actions">
+                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('unit', module.units, unitIndex, -1)} disabled={working || unitIndex === 0} aria-label="Subir unidad">↑</button>
+                            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('unit', module.units, unitIndex, 1)} disabled={working || unitIndex === module.units.length - 1} aria-label="Bajar unidad">↓</button>
                             <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editUnit(unit)} disabled={working}>Editar</button>
                             <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('la unidad', () => api.manageDeleteUnit(unit.id))} disabled={working}>Eliminar</button>
                             <button type="button" className="btn btn-outline btn-sm-like" onClick={() => openInlineForm('content', unit)} disabled={working}>+ Contenido</button>
@@ -394,6 +453,8 @@ export default function AdminAcademicStructure() {
                                     <span className="academic-content__meta">{content.content_type} · {(content.blocks || []).length} bloques · {content.resources.length} recursos</span>
                                   </div>
                                   <div className="academic-node__actions">
+                                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('content', unit.contents, contentIndex, -1)} disabled={working || contentIndex === 0} aria-label="Subir contenido">↑</button>
+                                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveItem('content', unit.contents, contentIndex, 1)} disabled={working || contentIndex === unit.contents.length - 1} aria-label="Bajar contenido">↓</button>
                                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => editContent(content)} disabled={working}>Editar</button>
                                     <button type="button" className="btn btn-outline btn-sm-like btn-danger" onClick={() => removeItem('el contenido', () => api.manageDeleteContent(content.id))} disabled={working}>Eliminar</button>
                                     <button type="button" className="btn btn-outline btn-sm-like" onClick={() => addText(content)} disabled={working}>+ Texto</button>
@@ -467,16 +528,65 @@ export default function AdminAcademicStructure() {
                                   </form>
                                 )}
                                 {(content.blocks || []).map((block, index) => (
-                                  <p className="academic-content__preview" key={index}>{block.content}</p>
+                                  <div className="academic-content__block" key={index}>
+                                    {block.type === 'heading' ? <h5>{block.content}</h5> :
+                                      block.type === 'code' ? <pre><code>{block.content}</code></pre> :
+                                      <p className="academic-content__preview">{block.content}</p>}
+                                    {block.type === 'text' && (
+                                      <div className="academic-content__block-actions">
+                                        <button type="button" className="academic-resource-list__delete" onClick={() => editTextBlock(content, index)} disabled={working}>Editar texto</button>
+                                        <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el bloque de texto', () => deleteTextBlock(content, index))} disabled={working}>Eliminar texto</button>
+                                      </div>
+                                    )}
+                                    {inlineForm?.type === 'editText' && inlineForm.parent.id === content.id && inlineForm.parent.blockIndex === index && (
+                                      <form className="academic-inline-form" onSubmit={submitInlineForm}>
+                                        <h4>Editar texto</h4>
+                                        <label>Texto
+                                          <textarea autoFocus value={formValues.body} onChange={(event) => setFormValues((v) => ({ ...v, body: event.target.value }))} rows="6" required />
+                                        </label>
+                                        <div className="academic-node__actions">
+                                          <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
+                                          <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !formValues.body.trim()}>{working ? 'Guardando...' : 'Guardar texto'}</button>
+                                        </div>
+                                      </form>
+                                    )}
+                                  </div>
                                 ))}
                                 {content.resources.length > 0 && (
                                   <ul className="academic-resource-list">
                                     {content.resources.map((resource) => (
-                                      <li key={resource.id}>
-                                        <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">
-                                          {resource.resource_type.toUpperCase()} · {resource.title}
-                                        </a>
-                                        <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el recurso', () => api.manageDeleteResource(resource.id))} disabled={working}>Eliminar</button>
+                                      <li className="academic-resource-list__item" key={resource.id}>
+                                        <div className="academic-resource-list__main">
+                                          <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">
+                                            {resource.resource_type.toUpperCase()} · {resource.title}
+                                          </a>
+                                          {resource.file_name && <span className="academic-node__empty">{resource.file_name}</span>}
+                                        </div>
+                                        <div className="academic-resource-list__actions">
+                                          <button type="button" className="academic-resource-list__delete" onClick={() => startResourceEdit(resource)} disabled={working}>Editar</button>
+                                          <button type="button" className="academic-resource-list__delete" onClick={() => removeItem('el recurso', () => api.manageDeleteResource(resource.id))} disabled={working}>Eliminar</button>
+                                        </div>
+                                        {editingResource?.id === resource.id && (
+                                          <form className="academic-inline-form academic-resource-edit" onSubmit={saveResourceEdit}>
+                                            <h4>Editar recurso</h4>
+                                            <label>Título
+                                              <input autoFocus value={resourceEditValues.title} onChange={(event) => setResourceEditValues((v) => ({ ...v, title: event.target.value }))} required />
+                                            </label>
+                                            {['link', 'canva', 'video'].includes(resource.resource_type) ? (
+                                              <label>URL
+                                                <input type="url" value={resourceEditValues.externalUrl} onChange={(event) => setResourceEditValues((v) => ({ ...v, externalUrl: event.target.value }))} required />
+                                              </label>
+                                            ) : (
+                                              <label>Reemplazar archivo (opcional)
+                                                <input type="file" accept={resource.resource_type === 'pdf' ? '.pdf,application/pdf' : '.png,.jpg,.jpeg,.webp,.gif,image/*'} onChange={(event) => setReplacementFile(event.target.files?.[0] || null)} />
+                                              </label>
+                                            )}
+                                            <div className="academic-node__actions">
+                                              <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setEditingResource(null); setReplacementFile(null); }} disabled={working}>Cancelar</button>
+                                              <button type="submit" className="btn btn-primary btn-sm-like" disabled={working || !resourceEditValues.title.trim()}>{working ? 'Guardando...' : 'Guardar cambios'}</button>
+                                            </div>
+                                          </form>
+                                        )}
                                       </li>
                                     ))}
                                   </ul>

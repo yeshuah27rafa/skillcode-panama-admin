@@ -672,3 +672,37 @@
     justify-content: flex-start;
   }
 }
+
+
+/* Orden global de textos y recursos dentro de una misma lección. */
+.academic-content__mixed-list { display: grid; gap: 0.55rem; margin-top: 0.75rem; }
+.academic-content__mixed-item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
+  gap: 0.6rem; min-width: 0; padding: 0.55rem;
+  border: 1px solid var(--line, #dedbd1); border-radius: 0.65rem;
+}
+.academic-content__mixed-order { display: flex; gap: 0.25rem; padding-top: 0.15rem; }
+.academic-content__mixed-order button { min-width: 1.8rem; min-height: 1.8rem; }
+.academic-content__mixed-item > :last-child { min-width: 0; }
+.academic-file-picker { display: grid; gap: 0.45rem; }
+.academic-file-picker input[type="file"] {
+  display: block; width: 100%; max-width: 100%; padding: 0.6rem;
+  border: 1px dashed var(--line, #dedbd1); border-radius: 0.55rem;
+  background: var(--surface, #fff);
+}
+.academic-view__mixed-content { display: grid; gap: 0.8rem; min-width: 0; }
+.academic-view__resource { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.55rem; min-width: 0; }
+.academic-pdf-modal { padding: 0.5rem; }
+.academic-pdf-modal__dialog {
+  width: min(98vw, 90rem); height: 96dvh; max-height: 96dvh; min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+}
+.academic-pdf-modal__frame {
+  display: block; width: 100%; height: 100%; min-height: 0; overflow: auto;
+  border: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 760px) {
+  .academic-pdf-modal__dialog { width: 100%; height: 96dvh; max-height: 96dvh; padding: 0.55rem; }
+  .academic-content__mixed-item { gap: 0.35rem; padding: 0.4rem; }
+  .academic-content__mixed-order { flex-direction: column; }
+}

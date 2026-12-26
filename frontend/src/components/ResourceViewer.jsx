@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 function getEmbedTarget(rawUrl) {
   try {
-    const url = new URL(rawUrl);
+    const input = String(rawUrl || '').trim();
+    const url = new URL(/^https?:\/\//i.test(input) ? input : 'https://' + input);
     const hostname = url.hostname.toLowerCase();
     const host = hostname.startsWith('www.') ? hostname.slice(4) : hostname;
     if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
@@ -19,13 +20,16 @@ function getEmbedTarget(rawUrl) {
         ? { type: 'youtube', url: 'https://www.youtube-nocookie.com/embed/' + id }
         : null;
     }
-    if (host === 'canva.com' || host.endsWith('.canva.com')) {
+    if (host === 'canva.com' || host.endsWith('.canva.com') || host === 'canva.site') {
       const pathParts = url.pathname.split('/').filter(Boolean);
       const designIndex = pathParts.indexOf('design');
-      const designId = designIndex >= 0 ? pathParts[designIndex + 1] : null;
-      return designId && /^[A-Za-z0-9_-]+$/.test(designId)
-        ? { type: 'canva', url: 'https://www.canva.com/design/' + designId + '/view?embed' }
-        : null;
+      const pathId = designIndex >= 0 ? pathParts[designIndex + 1] : null;
+      const queryId = url.searchParams.get('utm_content') || url.searchParams.get('design');
+      const designId = pathId || queryId;
+      if (designId && /^[A-Za-z0-9_-]+$/.test(designId)) {
+        return { type: 'canva', url: 'https://www.canva.com/design/' + designId + '/view?embed' };
+      }
+      return null;
     }
     return null;
   } catch {

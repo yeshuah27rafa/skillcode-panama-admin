@@ -15,6 +15,22 @@ function getExtraMaterialViewerType(material) {
   return /\.pdf(?:$|[?#])/i.test(fileName) || /\.pdf(?:$|[?#])/i.test(filePath) ? 'pdf' : 'image';
 }
 
+function getOrderedContentItems(content) {
+  const blocks = (content.blocks || []).map((block, index) => ({
+    kind: 'block', block, index,
+    position: Number.isFinite(Number(block.position)) ? Number(block.position) : index
+  }));
+  const resources = (content.resources || []).map((resource, index) => ({
+    kind: 'resource', resource, index,
+    position: Number.isFinite(Number(resource.position)) ? Number(resource.position) : blocks.length + index
+  }));
+  return [...blocks, ...resources].sort((a, b) => a.position - b.position || (a.kind === 'block' ? -1 : 1));
+}
+function getNextContentPosition(content) {
+  const items = getOrderedContentItems(content);
+  return items.length ? Math.max(...items.map((item) => item.position)) + 1 : 0;
+}
+
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -217,27 +233,24 @@ export default function CourseDetail() {
                               <div className="academic-view__contents">
                                 {unit.contents.map((content) => (
                                   <article className="academic-view__content" key={content.id}>
-                                    <h4>{content.title}</h4>
+                                    {content.title && <h4>{content.title}</h4>}
                                     {content.summary && <p>{content.summary}</p>}
-                                    {(content.blocks || []).map((block, blockIndex) => (
-                                      block.type === 'heading' ? <h5 key={blockIndex}>{block.content}</h5> :
-                                      block.type === 'code' ? <pre key={blockIndex}><code>{block.content}</code></pre> :
-                                      <p key={blockIndex}>{block.content}</p>
-                                    ))}
-                                    {content.resources.length > 0 && (
-                                      <ul className="academic-view__resources">
-                                        {content.resources.map((resource) => (
-                                          <li key={resource.id}>
-                                            <span className="tag">{resource.resource_type.toUpperCase()}</span>
-                                            {resource.resource_type === 'pdf' || resource.resource_type === 'image' ? (
-                                              <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: resource.external_url, title: resource.title, type: resource.resource_type })}>{resource.title} · Ver {resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
-                                            ) : (
-                                              <ResourceViewer resource={resource} />
-                                            )}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
+                                    <div className="academic-view__mixed-content">
+                                      {getOrderedContentItems(content).map((item) => item.kind === 'block' ? (
+                                        item.block.type === 'heading' ? <h5 key={'block-' + item.index}>{item.block.content}</h5> :
+                                        item.block.type === 'code' ? <pre key={'block-' + item.index}><code>{item.block.content}</code></pre> :
+                                        <p key={'block-' + item.index}>{item.block.content}</p>
+                                      ) : (
+                                        <div className="academic-view__resource" key={'resource-' + item.resource.id}>
+                                          <span className="tag">{item.resource.resource_type.toUpperCase()}</span>
+                                          {item.resource.resource_type === 'pdf' || item.resource.resource_type === 'image' ? (
+                                            <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: item.resource.external_url, title: item.resource.title, type: item.resource.resource_type })}>{item.resource.title} · Ver {item.resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
+                                          ) : (
+                                            <ResourceViewer resource={item.resource} />
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
                                     {isEnrolled && (
                                       <button
                                         type="button"
@@ -363,7 +376,7 @@ export default function CourseDetail() {
             {pdfToView.type === 'image' ? (
               <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
             ) : (
-              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=1&scrollbar=1&view=FitH'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" />
+              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=0&scrollbar=1'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" loading="eager" />
             )}
           </section>
         </div>

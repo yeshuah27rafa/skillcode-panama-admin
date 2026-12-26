@@ -351,8 +351,6 @@ admin.get('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async
 });
 
 admin.post('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), async (req, res) => {
-  const error = requiredText(req.body.title, 'El título');
-  if (error) return res.status(400).json({ error });
   const types = ['lesson', 'reading', 'exercise', 'video', 'activity'];
   const contentType = req.body.contentType || 'lesson';
   if (!types.includes(contentType)) return res.status(400).json({ error: 'Tipo de contenido inválido.' });
@@ -366,7 +364,7 @@ admin.post('/units/:unitId/contents', requireCourseScope('unitId', 'unit'), asyn
   const inserted = await pool.query(
     `INSERT INTO course_contents (unit_id, title, summary, content_type, blocks, estimated_minutes, position, is_published)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8) RETURNING *`,
-    [req.params.unitId, req.body.title.trim(), String(req.body.summary || ''), contentType, blocks, minutes, positionValue(req.body.position), req.body.isPublished !== false]
+    [req.params.unitId, String(req.body.title || '').trim(), String(req.body.summary || ''), contentType, blocks, minutes, positionValue(req.body.position), req.body.isPublished !== false]
   );
   res.status(201).json({ content: inserted.rows[0] });
 });
@@ -375,7 +373,6 @@ admin.put('/contents/:id', requireCourseScope('id', 'content'), async (req, res)
   const current = await pool.query('SELECT * FROM course_contents WHERE id = $1', [req.params.id]);
   if (current.rowCount === 0) return res.status(404).json({ error: 'Contenido no encontrado.' });
   const title = req.body.title === undefined ? current.rows[0].title : String(req.body.title).trim();
-  if (!title) return res.status(400).json({ error: 'El título es obligatorio.' });
   const type = req.body.contentType || current.rows[0].content_type;
   if (!['lesson', 'reading', 'exercise', 'video', 'activity'].includes(type)) {
     return res.status(400).json({ error: 'Tipo de contenido inválido.' });
@@ -528,10 +525,11 @@ admin.put('/resources/:id', requireCourseScope('id', 'resource'), handleUpload, 
       `UPDATE content_resources
        SET title = $1, external_url = $2, storage_object_path = $3,
            file_name = $4, mime_type = $5, size_bytes = $6,
-           description = $7, updated_at = now()
-       WHERE id = $8 RETURNING *`,
+           description = $7, position = $8, updated_at = now()
+       WHERE id = $9 RETURNING *`,
       [title, externalUrl, objectPath, fileName, mimeType, sizeBytes,
-        req.body.description === undefined ? current.description : String(req.body.description), req.params.id]
+        req.body.description === undefined ? current.description : String(req.body.description),
+        positionValue(req.body.position, current.position), req.params.id]
     );
     if (uploadedPath && current.storage_object_path) {
       await deleteMaterialFile(current.storage_object_path).catch(() => {});

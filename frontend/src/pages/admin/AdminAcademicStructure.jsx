@@ -27,7 +27,7 @@ function getNextContentPosition(content) {
 
 function normalizeExternalResourceUrl(value) {
   const input = String(value || '').trim();
-  const iframeMatch = input.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i);
+  const iframeMatch = input.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i);
   return (iframeMatch ? iframeMatch[1].replace(/&amp;/g, '&') : input).trim();
 }
 

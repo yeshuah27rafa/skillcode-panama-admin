@@ -777,3 +777,47 @@
     font-size: 0.78rem;
   }
 }
+
+
+/* Ajuste final del visor: documento completo y controles compactos. */
+.academic-pdf-modal__dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.academic-pdf-modal__navigation {
+  min-width: 0;
+}
+.academic-pdf-modal__resource-navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+.academic-pdf-modal__resource-navigation .btn {
+  min-width: 0;
+  white-space: normal;
+}
+.academic-pdf-modal__hint {
+  margin: 0;
+  color: var(--text-muted, #6d706b);
+  font-size: 0.75rem;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .academic-pdf-modal__resource-navigation {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .academic-pdf-modal__resource-navigation span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .academic-pdf-modal__resource-navigation .btn {
+    width: 100%;
+    padding: 0.55rem 0.4rem;
+    font-size: 0.76rem;
+    line-height: 1.2;
+  }
+  .academic-pdf-modal__hint {
+    font-size: 0.7rem;
+  }
+}

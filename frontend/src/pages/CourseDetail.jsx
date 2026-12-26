@@ -144,6 +144,47 @@ export default function CourseDetail() {
     }
   }
 
+  function openContentResource(content, resourceId) {
+    const items = getOrderedContentItems(content)
+      .filter((entry) => entry.kind === 'resource' && ['pdf', 'image'].includes(entry.resource.resource_type))
+      .map((entry) => ({
+        url: entry.resource.external_url,
+        title: entry.resource.title,
+        type: entry.resource.resource_type
+      }));
+    const index = items.findIndex((item) => item.url === content.resources.find((resource) => resource.id === resourceId)?.external_url);
+    if (items.length && index >= 0) setPdfToView({ items, index, page: 1 });
+  }
+
+  function openExtraMaterial(materialId) {
+    const items = materials
+      .filter((material) => material.type === 'file' && material.file_path)
+      .map((material) => ({
+        url: material.file_path,
+        title: material.title,
+        type: getExtraMaterialViewerType(material)
+      }));
+    const selected = materials.filter((material) => material.type === 'file' && material.file_path);
+    const index = selected.findIndex((material) => material.id === materialId);
+    if (items.length && index >= 0) setPdfToView({ items, index, page: 1 });
+  }
+
+  function moveViewerResource(direction) {
+    setPdfToView((current) => {
+      if (!current) return current;
+      const index = current.index + direction;
+      if (index < 0 || index >= current.items.length) return current;
+      return { ...current, index, page: 1 };
+    });
+  }
+
+  function movePdfPage(direction) {
+    setPdfToView((current) => {
+      if (!current || current.items[current.index]?.type !== 'pdf') return current;
+      return { ...current, page: Math.max(1, current.page + direction) };
+    });
+  }
+
   if (course === null) {
     return <div className="container page-section"><p className="loading-dots">cargando curso...</p></div>;
   }
@@ -244,7 +285,7 @@ export default function CourseDetail() {
                                         <div className="academic-view__resource" key={'resource-' + item.resource.id}>
                                           <span className="tag">{item.resource.resource_type.toUpperCase()}</span>
                                           {item.resource.resource_type === 'pdf' || item.resource.resource_type === 'image' ? (
-                                            <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => setPdfToView({ url: item.resource.external_url, title: item.resource.title, type: item.resource.resource_type })}>{item.resource.title} · Ver {item.resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
+                                            <button type="button" className="academic-resource-link academic-resource-link--button" onClick={() => openContentResource(content, item.resource.id)}>{item.resource.title} · Ver {item.resource.resource_type === 'pdf' ? 'PDF' : 'imagen'}</button>
                                           ) : (
                                             <ResourceViewer resource={item.resource} />
                                           )}
@@ -300,11 +341,7 @@ export default function CourseDetail() {
                           <button
                             type="button"
                             className="academic-resource-link academic-resource-link--button"
-                            onClick={() => setPdfToView({
-                              url: material.file_path,
-                              title: material.title,
-                              type: getExtraMaterialViewerType(material)
-                            })}
+                            onClick={() => openExtraMaterial(material.id)}
                           >
                             Ver {getExtraMaterialViewerType(material) === 'pdf' ? 'PDF' : 'imagen'}: {material.file_name}
                           </button>
@@ -361,26 +398,51 @@ export default function CourseDetail() {
           </aside>
         </div>
       </div>
-      {pdfToView && (
-        <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setPdfToView(null);
-        }}>
-          <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
-            <header className="academic-pdf-modal__header">
-              <h2 id="academic-pdf-title">{pdfToView.title}</h2>
-              <div className="academic-pdf-modal__actions">
-                <a className="btn btn-outline btn-sm-like" href={pdfToView.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
-                <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
-              </div>
-            </header>
-            {pdfToView.type === 'image' ? (
-              <img className="academic-pdf-modal__image" src={pdfToView.url} alt={pdfToView.title} loading="lazy" decoding="async" />
-            ) : (
-              <iframe className="academic-pdf-modal__frame" src={pdfToView.url + '#toolbar=1&navpanes=0&scrollbar=1&zoom=page-fit'} title={'Visor PDF: ' + pdfToView.title} scrolling="yes" loading="eager" />
-            )}
-          </section>
-        </div>
-      )}
+      {pdfToView && (() => {
+        const activeResource = pdfToView.items[pdfToView.index];
+        const isPdf = activeResource?.type === 'pdf';
+        return (
+          <div className="academic-pdf-modal" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPdfToView(null);
+          }}>
+            <section className="academic-pdf-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="academic-pdf-title">
+              <header className="academic-pdf-modal__header">
+                <h2 id="academic-pdf-title">{activeResource.title}</h2>
+                <div className="academic-pdf-modal__actions">
+                  <a className="btn btn-outline btn-sm-like" href={activeResource.url} target="_blank" rel="noopener noreferrer">Abrir aparte</a>
+                  <button type="button" className="btn btn-primary btn-sm-like" onClick={() => setPdfToView(null)}>Cerrar</button>
+                </div>
+              </header>
+              {isPdf ? (
+                <iframe
+                  key={activeResource.url + '-page-' + pdfToView.page}
+                  className="academic-pdf-modal__frame"
+                  src={activeResource.url.split('#')[0] + '#toolbar=1&navpanes=0&scrollbar=1&zoom=page-fit&page=' + pdfToView.page}
+                  title={'Visor PDF: ' + activeResource.title + ', página ' + pdfToView.page}
+                  scrolling="yes"
+                  loading="eager"
+                />
+              ) : (
+                <img className="academic-pdf-modal__image" src={activeResource.url} alt={activeResource.title} loading="lazy" decoding="async" />
+              )}
+              <footer className="academic-pdf-modal__navigation" aria-label="Navegación del material">
+                <div className="academic-pdf-modal__resource-navigation">
+                  <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(-1)} disabled={pdfToView.index === 0}>Material anterior</button>
+                  <span>{pdfToView.index + 1} de {pdfToView.items.length}</span>
+                  <button type="button" className="btn btn-outline btn-sm-like" onClick={() => moveViewerResource(1)} disabled={pdfToView.index === pdfToView.items.length - 1}>Material siguiente</button>
+                </div>
+                {isPdf && (
+                  <div className="academic-pdf-modal__page-navigation">
+                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => movePdfPage(-1)} disabled={pdfToView.page <= 1}>Página anterior</button>
+                    <span>Página {pdfToView.page}</span>
+                    <button type="button" className="btn btn-outline btn-sm-like" onClick={() => movePdfPage(1)}>Página siguiente</button>
+                  </div>
+                )}
+              </footer>
+            </section>
+          </div>
+        );
+      })()}
     </section>
   );
 }

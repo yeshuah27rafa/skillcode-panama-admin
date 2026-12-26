@@ -21,7 +21,7 @@ function getEmbedTarget(rawUrl) {
         : null;
     }
     if (host === 'canva.link') {
-      return { type: 'canva', url: url.toString() };
+      return { type: 'canva-short', url: url.toString() };
     }
     if (host === 'canva.com' || host.endsWith('.canva.com') || host === 'canva.site') {
       const pathParts = url.pathname.split('/').filter(Boolean);
@@ -47,7 +47,8 @@ export default function ResourceViewer({ resource }) {
     return <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>;
   }
 
-  const label = target.type === 'canva' ? 'presentación' : 'video';
+  const isCanvaShort = target.type === 'canva-short';
+  const label = target.type.startsWith('canva') ? 'presentación' : 'video';
   return (
     <div className="academic-resource-viewer">
       <div className="academic-resource-viewer__actions">
@@ -60,10 +61,16 @@ export default function ResourceViewer({ resource }) {
           {isOpen ? 'Ocultar ' + label : 'Ver ' + label + ' · ' + resource.title}
         </button>
         <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">
-          Abrir en {target.type === 'canva' ? 'Canva' : 'YouTube'}
+          Abrir en {target.type.startsWith('canva') ? 'Canva' : 'YouTube'}
         </a>
       </div>
-      {isOpen && (
+      {isOpen && isCanvaShort && (
+        <div className="academic-resource-viewer__notice">
+          Este enlace corto de Canva no permite insertar la presentación directamente. Ábrela en Canva y copia el enlace público del diseño para mostrarla aquí.
+          <a href={resource.external_url} target="_blank" rel="noopener noreferrer">Abrir presentación en Canva</a>
+        </div>
+      )}
+      {isOpen && !isCanvaShort && (
         <div className="academic-resource-viewer__frame">
           <iframe
             src={target.url}

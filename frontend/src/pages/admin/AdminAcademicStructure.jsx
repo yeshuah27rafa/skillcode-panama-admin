@@ -25,6 +25,12 @@ function getNextContentPosition(content) {
   return items.length ? Math.max(...items.map((item) => item.position)) + 1 : 0;
 }
 
+function normalizeExternalResourceUrl(value) {
+  const input = String(value || '').trim();
+  const iframeMatch = input.match(/<iframe\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["'][^>]*>/i);
+  return (iframeMatch ? iframeMatch[1].replace(/&amp;/g, '&') : input).trim();
+}
+
 export default function AdminAcademicStructure() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -185,7 +191,7 @@ export default function AdminAcademicStructure() {
         const data = new FormData();
         data.append('title', title);
         data.append('resourceType', 'link');
-        data.append('externalUrl', values.externalUrl.trim());
+        data.append('externalUrl', normalizeExternalResourceUrl(values.externalUrl));
         data.append('position', String(getNextContentPosition(current.parent)));
         await api.manageCreateResource(current.parent.id, data);
       }
@@ -234,7 +240,7 @@ export default function AdminAcademicStructure() {
     const data = new FormData();
     data.append('title', resourceEditValues.title.trim());
     if (['link', 'canva', 'video'].includes(editingResource.resource_type)) {
-      data.append('externalUrl', resourceEditValues.externalUrl.trim());
+      data.append('externalUrl', normalizeExternalResourceUrl(resourceEditValues.externalUrl));
     }
     if (replacementFile) data.append('file', replacementFile);
     const saved = await runAction(() => api.manageUpdateResource(editingResource.id, data));
@@ -538,7 +544,7 @@ export default function AdminAcademicStructure() {
                                     </label>
                                     <label>
                                       URL del recurso
-                                      <input type="url" value={formValues.externalUrl} onChange={(event) => setFormValues((v) => ({ ...v, externalUrl: event.target.value }))} placeholder="https://..." required />
+                                      <textarea value={formValues.externalUrl} onChange={(event) => setFormValues((v) => ({ ...v, externalUrl: event.target.value }))} placeholder="Pega aquí el enlace o el código de inserción de Canva" rows="3" required />
                                     </label>
                                     <div className="academic-node__actions">
                                       <button type="button" className="btn btn-outline btn-sm-like" onClick={closeInlineForm} disabled={working}>Cancelar</button>
@@ -595,7 +601,7 @@ export default function AdminAcademicStructure() {
                                               </label>
                                               {['link', 'canva', 'video'].includes(item.resource.resource_type) ? (
                                                 <label>URL
-                                                  <input type="url" value={resourceEditValues.externalUrl} onChange={(event) => setResourceEditValues((v) => ({ ...v, externalUrl: event.target.value }))} required />
+                                                  <textarea value={resourceEditValues.externalUrl} onChange={(event) => setResourceEditValues((v) => ({ ...v, externalUrl: event.target.value }))} rows="3" required />
                                                 </label>
                                               ) : (
                                                 <label>Reemplazar archivo (opcional)

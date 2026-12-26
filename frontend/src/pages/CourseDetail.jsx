@@ -145,14 +145,14 @@ export default function CourseDetail() {
   }
 
   function openContentResource(content, resourceId) {
-    const items = getOrderedContentItems(content)
-      .filter((entry) => entry.kind === 'resource' && ['pdf', 'image'].includes(entry.resource.resource_type))
-      .map((entry) => ({
-        url: entry.resource.external_url,
-        title: entry.resource.title,
-        type: entry.resource.resource_type
-      }));
-    const index = items.findIndex((item) => item.url === content.resources.find((resource) => resource.id === resourceId)?.external_url);
+    const resources = getOrderedContentItems(content)
+      .filter((entry) => entry.kind === 'resource' && ['pdf', 'image'].includes(entry.resource.resource_type));
+    const items = resources.map((entry) => ({
+      url: entry.resource.external_url,
+      title: entry.resource.title,
+      type: entry.resource.resource_type
+    }));
+    const index = resources.findIndex((entry) => entry.resource.id === resourceId);
     if (items.length && index >= 0) setPdfToView({ items, index, page: 1 });
   }
 

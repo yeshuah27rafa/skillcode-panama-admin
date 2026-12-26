@@ -73,7 +73,7 @@ function PdfJsDocumentViewer({ url, title }) {
     loadDocument();
     return () => {
       cancelled = true;
-      if (loadingTask) loadingTask.destroy();
+      if (loadingTask) loadingTask.destroy().catch(() => {});
     };
   }, [url]);
 
@@ -111,8 +111,8 @@ function PdfJsDocumentViewer({ url, title }) {
         canvas.height = Math.floor(viewport.height * pixelRatio);
         canvas.style.width = viewport.width + 'px';
         canvas.style.height = viewport.height + 'px';
-        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        renderTask = page.render({ canvasContext: context, viewport });
+        const transform = pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null;
+        renderTask = page.render({ canvasContext: context, viewport, transform });
         await renderTask.promise;
       } catch (renderError) {
         if (!cancelled && renderError?.name !== 'RenderingCancelledException') setError('No se pudo representar esta página del PDF.');

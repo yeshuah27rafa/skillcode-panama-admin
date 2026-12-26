@@ -740,3 +740,40 @@
     min-height: 16rem;
   }
 }
+
+
+/* Controles de navegación para materiales multipágina y galerías de recursos. */
+.academic-pdf-modal__navigation {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.35rem;
+}
+.academic-pdf-modal__resource-navigation,
+.academic-pdf-modal__page-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.academic-pdf-modal__resource-navigation span,
+.academic-pdf-modal__page-navigation span {
+  min-width: 5rem;
+  color: var(--text-muted, #6d706b);
+  font-size: 0.8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .academic-pdf-modal__resource-navigation,
+  .academic-pdf-modal__page-navigation {
+    gap: 0.35rem;
+  }
+  .academic-pdf-modal__resource-navigation .btn,
+  .academic-pdf-modal__page-navigation .btn {
+    flex: 1 1 38%;
+    min-width: 0;
+    padding-inline: 0.45rem;
+    font-size: 0.78rem;
+  }
+}

@@ -36,10 +36,14 @@ function getNextContentPosition(content) {
 function PdfJsDocumentViewer({ url, title }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const zoomCommitTimerRef = useRef(null);
   const pinchRef = useRef({ distance: 0, zoom: 1 });
+  const zoomRef = useRef(1);
   const [documentData, setDocumentData] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(1.2);
+  const [visualZoom, setVisualZoom] = useState(1.2);
+  const [pageLayout, setPageLayout] = useState({ width: 0, height: 0 });
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
   const [rendering, setRendering] = useState(false);
@@ -52,7 +56,9 @@ function PdfJsDocumentViewer({ url, title }) {
     setError('');
     setDocumentData(null);
     setPageNumber(1);
-    setZoom(1);
+    zoomRef.current = 1.2;
+    setZoom(1.2);
+    setVisualZoom(1.2);
 
     async function loadDocument() {
       try {
@@ -76,6 +82,7 @@ function PdfJsDocumentViewer({ url, title }) {
     return () => {
       cancelled = true;
       if (loadingTask) loadingTask.destroy().catch(() => {});
+      if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
     };
   }, [url]);
 
@@ -104,21 +111,29 @@ function PdfJsDocumentViewer({ url, title }) {
         const page = await documentData.getPage(pageNumber);
         if (cancelled) return;
         const baseViewport = page.getViewport({ scale: 1 });
-        const fitScale = Math.min((containerSize.width - 24) / baseViewport.width, (containerSize.height - 24) / baseViewport.height);
+        const fitScale = Math.min(
+          (containerSize.width - 24) / baseViewport.width,
+          (containerSize.height - 24) / baseViewport.height
+        );
         const viewport = page.getViewport({ scale: Math.max(0.1, fitScale) * zoom });
         const canvas = canvasRef.current;
         if (!canvas) return;
         const context = canvas.getContext('2d', { alpha: false });
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
         canvas.width = Math.ceil(viewport.width * pixelRatio);
         canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = viewport.width + 'px';
         canvas.style.height = viewport.height + 'px';
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        setPageLayout({ width: viewport.width, height: viewport.height });
         const transform = pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null;
         renderTask = page.render({ canvasContext: context, viewport, transform });
         await renderTask.promise;
       } catch (renderError) {
-        if (!cancelled && renderError?.name !== 'RenderingCancelledException') setError('No se pudo representar esta página del PDF.');
+        if (!cancelled && renderError?.name !== 'RenderingCancelledException') {
+          setError('No se pudo representar esta página del PDF.');
+        }
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -131,17 +146,26 @@ function PdfJsDocumentViewer({ url, title }) {
     };
   }, [documentData, pageNumber, zoom, containerSize]);
 
+  const commitZoom = (nextZoom) => {
+    const bounded = Math.min(4, Math.max(0.6, Math.round(nextZoom * 100) / 100));
+    zoomRef.current = bounded;
+    setVisualZoom(bounded);
+    if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+    zoomCommitTimerRef.current = setTimeout(() => setZoom(bounded), 130);
+  };
+
   useEffect(() => {
     const stage = containerRef.current;
     if (!stage) return undefined;
     const distance = (touches) => {
       const dx = touches[0].clientX - touches[1].clientX;
       const dy = touches[0].clientY - touches[1].clientY;
-      return Math.sqrt(dx * dx + dy * dy);
+      return Math.hypot(dx, dy);
     };
     const onTouchStart = (event) => {
       if (event.touches.length === 2) {
-        pinchRef.current = { distance: distance(event.touches), zoom };
+        if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+        pinchRef.current = { distance: distance(event.touches), zoom: visualZoom };
       }
     };
     const onTouchMove = (event) => {
@@ -149,11 +173,16 @@ function PdfJsDocumentViewer({ url, title }) {
       event.preventDefault();
       const nextDistance = distance(event.touches);
       const ratio = nextDistance / pinchRef.current.distance;
-      const nextZoom = Math.min(4, Math.max(0.5, pinchRef.current.zoom * ratio));
-      setZoom(Math.round(nextZoom * 100) / 100);
+      const nextZoom = Math.min(4, Math.max(0.6, pinchRef.current.zoom * ratio));
+      zoomRef.current = nextZoom;
+      setVisualZoom(nextZoom);
     };
     const onTouchEnd = (event) => {
-      if (event.touches.length < 2) pinchRef.current = { distance: 0, zoom: 1 };
+      if (event.touches.length < 2 && pinchRef.current.distance) {
+        pinchRef.current.distance = 0;
+        const finalZoom = zoomRef.current;
+        setZoom(finalZoom);
+      }
     };
     stage.addEventListener('touchstart', onTouchStart, { passive: true });
     stage.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -165,44 +194,58 @@ function PdfJsDocumentViewer({ url, title }) {
       stage.removeEventListener('touchend', onTouchEnd);
       stage.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [zoom]);
+  }, [visualZoom]);
 
-  const changeZoom = (amount) => setZoom((current) => Math.min(4, Math.max(0.5, Math.round((current + amount) * 100) / 100)));
+  const changeZoom = (amount) => commitZoom(zoomRef.current + amount);
   const resetZoom = () => {
-    setZoom(1);
+    if (zoomCommitTimerRef.current) clearTimeout(zoomCommitTimerRef.current);
+    zoomRef.current = 1.2;
+    setVisualZoom(1.2);
+    setZoom(1.2);
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
       containerRef.current.scrollLeft = 0;
     }
   };
 
+  const scaleRatio = zoom > 0 ? visualZoom / zoom : 1;
+  const wrapperStyle = {
+    width: pageLayout.width ? pageLayout.width * scaleRatio : undefined,
+    height: pageLayout.height ? pageLayout.height * scaleRatio : undefined
+  };
+
   return (
     <div className="academic-pdf-viewer">
       <div className="academic-pdf-viewer__toolbar" aria-label="Controles del PDF">
         <div className="academic-pdf-viewer__zoom">
-          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(-0.25)} disabled={loading || zoom <= 0.5} aria-label="Alejar">−</button>
-          <span>{Math.round(zoom * 100)}%</span>
-          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.25)} disabled={loading || zoom >= 4} aria-label="Acercar">+</button>
-          <button type="button" className="btn btn-outline btn-sm-like" onClick={resetZoom} disabled={loading || zoom === 1}>Ajustar</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(-0.2)} disabled={loading || visualZoom <= 0.6} aria-label="Alejar">−</button>
+          <span>{Math.round(visualZoom * 100)}%</span>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={() => changeZoom(0.2)} disabled={loading || visualZoom >= 4} aria-label="Acercar">+</button>
+          <button type="button" className="btn btn-outline btn-sm-like" onClick={resetZoom} disabled={loading || Math.abs(visualZoom - 1.2) < 0.01}>Ajustar</button>
         </div>
         {documentData && (
           <div className="academic-pdf-viewer__pages">
-            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.max(1, page - 1)); if (containerRef.current) containerRef.current.scrollTop = 0; }} disabled={pageNumber <= 1}>Anterior</button>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.max(1, page - 1)); if (containerRef.current) { containerRef.current.scrollTop = 0; containerRef.current.scrollLeft = 0; } }} disabled={pageNumber <= 1}>Anterior</button>
             <span>Página {pageNumber} de {documentData.numPages}</span>
-            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.min(documentData.numPages, page + 1)); if (containerRef.current) containerRef.current.scrollTop = 0; }} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
+            <button type="button" className="btn btn-outline btn-sm-like" onClick={() => { setPageNumber((page) => Math.min(documentData.numPages, page + 1)); if (containerRef.current) { containerRef.current.scrollTop = 0; containerRef.current.scrollLeft = 0; } }} disabled={pageNumber >= documentData.numPages}>Siguiente</button>
           </div>
         )}
       </div>
       <div className="academic-pdf-viewer__stage" ref={containerRef}>
-        {(loading || rendering) && <span className="academic-pdf-viewer__status">{loading ? 'Cargando documento…' : 'Preparando página…'}</span>}
+        {(loading || rendering) && <span className="academic-pdf-viewer__status">{loading ? 'Cargando documento…' : 'Mejorando nitidez…'}</span>}
         {error ? <p className="academic-pdf-viewer__error">{error} Comprueba que el archivo permita acceso desde el sitio.</p> : (
-          <canvas key={pageNumber + '-' + zoom} ref={canvasRef} aria-label={'Página ' + pageNumber + ' de ' + title} />
+          <div className="academic-pdf-viewer__canvas-wrap" style={wrapperStyle}>
+            <canvas
+              ref={canvasRef}
+              aria-label={'Página ' + pageNumber + ' de ' + title}
+              style={{ transform: 'scale(' + scaleRatio + ')', transformOrigin: 'top left' }}
+            />
+          </div>
         )}
       </div>
     </div>
   );
 }
-
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();

@@ -246,6 +246,8 @@ function PdfJsDocumentViewer({ url, title }) {
     </div>
   );
 }
+import Assessments from '../components/Assessments.jsx';
+
 export default function CourseDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -451,6 +453,7 @@ export default function CourseDetail() {
                 <p>{completedModules} de {totalModules} módulos completados</p>
               </div>
             )}
+            <Assessments key={course.id+'-'+user?.id} courseId={course.id} modules={modules} user={user} completedIds={completedContentIds}/>
             {modules.length > 0 ? (
               <div className="academic-view">
                 {modules.map((module, moduleIndex) => (

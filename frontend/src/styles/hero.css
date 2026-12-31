@@ -175,3 +175,55 @@
   .notebook__body { padding: 1.1rem; min-height: 220px; }
   .notebook__snippet { font-size: clamp(0.68rem, 2.8vw, 0.85rem); }
 }
+
+.hero__inner > * { min-width: 0; }
+.notebook__snippet { overflow-x: auto; }
+.folio-tabs, .folio-options, .folio-sketch {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.folio-tabs { padding: .65rem 1.25rem 0; border-bottom: 1px solid var(--rule); }
+.folio-tabs span { margin-left: auto; font: .74rem var(--font-mono); }
+.folio-tabs button, .folio-next, .folio-options button {
+  background: transparent;
+  color: var(--brand-dark);
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  font-size: .9rem;
+  padding: .65rem .35rem;
+  cursor: pointer;
+}
+.folio-tabs button { border-bottom: 3px solid transparent; }
+.folio-tabs button[aria-pressed=true] { border-color: var(--amber); }
+.folio {
+  background: repeating-linear-gradient(transparent 0 31px, #11665612 31px 32px), #fffdf6;
+  padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 1rem;
+  overflow-wrap: anywhere;
+}
+.folio-topic {
+  font: 600 .73rem var(--font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--brand-dark);
+}
+.folio-sketch {
+  color: var(--brand);
+  justify-content: center;
+  min-height: 6rem;
+  font: italic 1.4rem var(--font-display);
+}
+.folio h2 { font: 600 clamp(1.25rem, 2vw, 1.6rem)/1.25 var(--font-display); margin: 0 0 1rem; }
+.folio-options button { background: white; border: 1px solid var(--brand); border-radius: .6rem; padding: .6rem .8rem; }
+.folio-options button:is(:hover,[aria-pressed=true]) { background: var(--brand-dark); color: white; }
+.folio p { margin: 1rem 0 0; font-size: .92rem; min-height: 3rem; line-height: 1.5; }
+.folio-next:hover, .folio-tabs button:hover { text-decoration: underline; }
+.notebook__switch button { box-shadow: 0 0 0 7px transparent; margin: 7px; cursor: pointer; }
+@media (max-width: 420px) {
+  .folio-tabs { padding-inline: .55rem; gap: .25rem; }
+  .folio-tabs button { font-size: .8rem; }
+  .folio-sketch svg { width: 48%; }
+  .folio-options button { flex: 1 1 auto; }
+}

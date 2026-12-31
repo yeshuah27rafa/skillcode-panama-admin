@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
 import enrollmentRoutes from './routes/enrollments.js';
 import adminRoutes from './routes/admin.js';
+import assessmentRoutes from './routes/assessments.js';
 import academicRoutes from './routes/academic.js';
 import studentRoutes from './routes/student.js';
 import coordinatorRoutes from './routes/coordinator.js';
@@ -68,6 +69,7 @@ app.use('/api/courses', courseRoutes);
 app.use('/api/enrollments', enrollmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/academic', academicRoutes);
+app.use('/api/assessments', assessmentRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 

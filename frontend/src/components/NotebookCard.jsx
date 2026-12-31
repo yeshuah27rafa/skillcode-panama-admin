@@ -4,7 +4,7 @@
 // como una página real de cuaderno de clase.
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const PAGES = [
   {
@@ -55,18 +55,43 @@ const PAGES = [
 export default function NotebookCard() {
   const [pageIndex, setPageIndex] = useState(0);
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setPageIndex((current) => (current + 1) % PAGES.length);
-    }, 5200);
-
-    return () => window.clearInterval(interval);
-  }, []);
+  const [practice, setPractice] = useState(true);
+  const [answer, setAnswer] = useState(null);
+  const exercises = [
+    ['Matemáticas', 'Si duplicas el radio, ¿qué pasa con el área del círculo?', ['Se duplica', 'Se triplica', 'Se cuadruplica'], 2, 'El radio está al cuadrado. Al sustituir r por 2r, el área pasa de πr² a 4πr².', 'A = πr²'],
+    ['Programación', '¿Qué devuelve la función promedio para estas tres notas?', ['80', '85', '90'], 1, 'Suma las tres notas y divide 255 entre 3. El resultado es 85.', 'promedio([70, 85, 100])'],
+    ['Pruebas de software', '¿Qué debería pasar si la contraseña es incorrecta?', ['Rechazar el acceso', 'Crear otra cuenta', 'Abrir el perfil'], 0, 'El servidor rechaza el acceso y muestra un mensaje general de credenciales inválidas.', 'HTTP 401']
+  ];
+  const [subject,question,options,correct,explanation,formula] = exercises[pageIndex];
+  function turn(index) { setPageIndex(index); setAnswer(null); }
 
   const page = PAGES[pageIndex];
 
   return (
     <div className="notebook">
+      <div className="folio-tabs">
+        <button aria-pressed={practice} onClick={()=>setPractice(true)}>Practica</button>
+        <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
+        <span>0{pageIndex+1} / 03</span>
+      </div>
+      {practice ? <div className="folio" key={pageIndex}>
+        <div className="folio-topic">{subject} · Práctica libre</div>
+        <div className="folio-sketch">
+          {pageIndex===0 && <svg viewBox="0 0 180 86" width="156" aria-hidden="true">
+            <g stroke="currentColor" strokeWidth="1.6" fill="#0e6e5a12">
+              <circle cx="24" cy="45" r="18"/><circle cx="130" cy="45" r="36"/>
+              <path d="M24 45h18M130 45h36M54 45q14-8 28 0l-6-7m6 7-9 2" fill="none"/>
+              <path d="M130 9v72M94 45h36" strokeDasharray="3 4"/>
+            </g><g fill="currentColor" fontStyle="italic"><text x="28" y="40">r</text><text x="138" y="39">2r</text></g>
+          </svg>}
+          <span>{formula}</span>
+        </div>
+        <h2>{question}</h2>
+        <div className="folio-options">{options.map((option,i)=>
+          <button key={i} aria-pressed={answer===i} onClick={()=>setAnswer(i)}>{option}</button>)}</div>
+        <p role="status">{answer===null?'Elige una respuesta. Practica sin cuenta ni calificación.':
+          answer===correct?'¡Correcto! '+explanation:'Inténtalo otra vez. Puedes consultar el apunte de arriba.'}</p>
+      </div> : <>
       <div className="notebook__bar">
         <span className="notebook__bar-title">cuaderno_de_clase</span>
         <div className="notebook__bar-dots"><span></span><span></span><span></span></div>
@@ -89,8 +114,9 @@ export default function NotebookCard() {
         </div>
       </div>
 
+      </>}
       <div className="notebook__footer">
-        <span className="notebook__tag">{page.tag}</span>
+        <button className="folio-next" onClick={()=>turn((pageIndex+1)%PAGES.length)}>Siguiente página →</button>
         <div className="notebook__switch">
           {PAGES.map((_, index) => (
             <button
@@ -98,7 +124,7 @@ export default function NotebookCard() {
               type="button"
               aria-label={'Ver apunte ' + (index + 1)}
               className={index === pageIndex ? 'is-active' : ''}
-              onClick={() => setPageIndex(index)}
+              onClick={() => turn(index)}
             ></button>
           ))}
         </div>

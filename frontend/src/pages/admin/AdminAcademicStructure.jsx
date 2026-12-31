@@ -37,6 +37,8 @@ function getExternalResourceAspectRatio(value) {
   return ratio && Number.isFinite(ratio) ? ratio : null;
 }
 
+import Assessments from '../../components/Assessments.jsx';
+
 export default function AdminAcademicStructure() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -340,6 +342,7 @@ export default function AdminAcademicStructure() {
           <Link to={isCoordinator ? "/coordinacion" : "/admin"} className="btn btn-outline">← Volver a cursos</Link>
           <button type="button" className="btn btn-primary" onClick={() => openInlineForm('module', { id })} disabled={working}>+ Añadir módulo</button>
         </div>
+        <Assessments key={id+'-'+user?.id} courseId={id} modules={modules} user={user} manage/>
         {pendingDelete && (
           <div className="academic-confirm-modal" role="presentation" onMouseDown={(event) => {
             if (event.target === event.currentTarget && !working) setPendingDelete(null);

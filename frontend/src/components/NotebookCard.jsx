@@ -55,7 +55,7 @@ const PAGES = [
 export default function NotebookCard() {
   const [pageIndex, setPageIndex] = useState(0);
 
-  const [practice, setPractice] = useState(true);
+  const [practice, setPractice] = useState(false);
   const [answer, setAnswer] = useState(null);
   const exercises = [
     ['Matemáticas', 'Si duplicas el radio, ¿qué pasa con el área del círculo?', ['Se duplica', 'Se triplica', 'Se cuadruplica'], 2, 'El radio está al cuadrado. Al sustituir r por 2r, el área pasa de πr² a 4πr².', 'A = πr²'],
@@ -70,7 +70,7 @@ export default function NotebookCard() {
   return (
     <div className="notebook">
       <div className="folio-tabs">
-        <button aria-pressed={practice} onClick={()=>setPractice(true)}>Practica</button>
+        <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
         <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
         <span>0{pageIndex+1} / 03</span>
       </div>

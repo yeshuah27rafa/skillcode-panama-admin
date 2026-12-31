@@ -71,7 +71,7 @@ export default function NotebookCard() {
     <div className="notebook">
       <div className="folio-tabs">
         <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
-        <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
+        <button aria-pressed={practice} onClick={()=>{setPractice(true);setAnswer(null);}}>Practica</button>
         <span>0{pageIndex+1} / 03</span>
       </div>
       {practice ? <div className="folio" key={pageIndex}>

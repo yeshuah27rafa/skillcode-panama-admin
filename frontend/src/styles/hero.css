@@ -228,6 +228,5 @@
   .folio-options button { flex: 1 1 auto; }
 }
 
-.notebook__body { animation: notebook-drift 12s ease-in-out infinite alternate; }
+.notebook__body.is-scrolling { animation: notebook-drift 12s ease-in-out infinite alternate; }
 @keyframes notebook-drift { from { transform: translateY(5px); } to { transform: translateY(-5px); } }
-.notebook:has(.folio) .notebook__body { animation: none; }

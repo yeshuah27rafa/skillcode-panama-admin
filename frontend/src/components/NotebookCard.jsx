@@ -54,6 +54,7 @@ const PAGES = [
 
 export default function NotebookCard() {
   const [pageIndex, setPageIndex] = useState(0);
+  const [scrolling, setScrolling] = useState(true);
 
   const [practice, setPractice] = useState(false);
   const [answer, setAnswer] = useState(null);
@@ -70,8 +71,8 @@ export default function NotebookCard() {
   return (
     <div className="notebook">
       <div className="folio-tabs">
-        <button aria-pressed={!practice} onClick={()=>setPractice(false)}>Consulta el apunte</button>
-        <button aria-pressed={practice} onClick={()=>{setPractice(true);setAnswer(null);}}>Practica</button>
+        <button aria-pressed={!practice} onClick={()=>{setPractice(false);setScrolling(true);}}>Consulta el apunte</button>
+        <button aria-pressed={practice} onClick={()=>{setPractice(true);setAnswer(null);setScrolling(false);}}>Practica</button>
         <span>0{pageIndex+1} / 03</span>
       </div>
       {practice ? <div className="folio" key={pageIndex}>
@@ -97,7 +98,7 @@ export default function NotebookCard() {
         <div className="notebook__bar-dots"><span></span><span></span><span></span></div>
       </div>
 
-      <div className="notebook__body">
+      <div className={"notebook__body" + (scrolling ? " is-scrolling" : "")} onAnimationIteration={() => setPageIndex(index => (index + 1) % PAGES.length)}>
         <span className="notebook__label">{page.label}</span>
         <div className="notebook__snippet">
           {page.lines.map((line, lineIndex) => (
@@ -116,7 +117,7 @@ export default function NotebookCard() {
 
       </>}
       <div className="notebook__footer">
-        <button className="folio-next" onClick={()=>turn((pageIndex+1)%PAGES.length)}>Siguiente página →</button>
+        <button className="folio-next" onClick={()=>{setScrolling(false);turn((pageIndex+1)%PAGES.length);}}>Siguiente página →</button>
         <div className="notebook__switch">
           {PAGES.map((_, index) => (
             <button

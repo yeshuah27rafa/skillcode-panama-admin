@@ -1,3 +1,10 @@
+import {
+  receiveQuestions,
+  validResponse,
+  validLink,
+  attachFiles,
+  cleanUploads,
+} from '../assessmentMedia.js';
 import { Router } from 'express';
 import pool from '../db.js';
 import { requireAuth, requireCoordinator } from '../middleware/auth.js';
@@ -34,6 +41,18 @@ router.get('/:course/mine', async (req, res) => {
   res.json(rows);
 });
 
+router.get('/:course/mine/:id', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const { rows } = await pool.query(
+    `SELECT t.answers FROM assessment_attempts t
+    JOIN assessments a ON a.id=t.assessment_id
+    WHERE a.course_id=$1 AND t.id=$2 AND t.user_id=$3`,
+    [req.params.course, req.params.id, req.user.id],
+  );
+  if (!rows.length) return missing(res);
+  res.json(rows[0]);
+});
+
 router.post('/:course/:id/submit', async (req, res) => {
   const { course, id } = req.params;
   const {
@@ -44,6 +63,8 @@ router.post('/:course/:id/submit', async (req, res) => {
     [id, course],
   );
   if (!a) return missing(res);
+  if (!req.is('application/json') || Object.keys(req.body || {}).some((k) => k !== 'answers'))
+    return invalid(res);
   const answers = req.body?.answers;
   if (
     !Array.isArray(answers) ||
@@ -51,7 +72,7 @@ router.post('/:course/:id/submit', async (req, res) => {
     !answers.every((v, i) =>
       a.answer_key
         ? Number.isInteger(v) && v >= 0 && v < a.questions[i].options.length
-        : validText(v, 3000),
+        : validResponse(v),
     )
   )
     return invalid(res);
@@ -92,7 +113,7 @@ router.get('/:course/manage/queue', async (req, res) => {
   res.json(rows);
 });
 
-router.post('/:course/manage/create', async (req, res) => {
+router.post('/:course/manage/create', receiveQuestions, async (req, res) => {
   const { title, minimum, questions, manual, scope, target } = req.body || {};
   if (
     !validText(title, 140) ||
@@ -109,8 +130,16 @@ router.post('/:course/manage/create', async (req, res) => {
   const prompts = [],
     key = [];
   for (const q of questions) {
-    if (!validText(q?.text, 600)) return invalid(res);
-    const prompt = { text: q.text.trim() };
+    if (typeof q?.text !== 'string' || q.text.length > 600) return invalid(res);
+    const hasMaterial = !!q.link || !!req.files?.['file' + prompts.length];
+    if (!q.text.trim() && !hasMaterial) return invalid(res);
+    const prompt = { text: q.text.trim() || 'Consulta el material y responde.' };
+    if (q.file !== undefined || q.drawing !== undefined) return invalid(res);
+    if (q.link !== undefined) {
+      if (!validLink(q.link)) return res.status(400).json({ error: 'Revisa el enlace de la pregunta.' });
+      prompt.link = q.link;
+      if (Number.isFinite(q.ratio) && q.ratio >= 0.2 && q.ratio <= 5) prompt.ratio = q.ratio;
+    }
     if (!manual) {
       if (
         !Array.isArray(q.options) ||
@@ -129,30 +158,43 @@ router.post('/:course/manage/create', async (req, res) => {
     }
     prompts.push(prompt);
   }
-  const result = await pool.query(
-    `INSERT INTO assessments(course_id,module_id,unit_id,title,questions,answer_key,minimum)
+  const paths = [];
+  let result;
+  try {
+    if (!(await attachFiles(req.files, prompts, paths)))
+      return res.status(400).json({ error: 'Usa una imagen PNG, JPG, GIF o WebP, o un PDF válido.' });
+    result = await pool.query(
+      `INSERT INTO assessments(course_id,module_id,unit_id,title,questions,answer_key,minimum)
     SELECT $1::integer,$2::bigint,$3::bigint,$4::text,$5::jsonb,$6::jsonb,$7::integer
     WHERE ($2 IS NULL OR EXISTS (SELECT 1 FROM course_modules WHERE id=$2 AND course_id=$1))
     AND ($3 IS NULL OR EXISTS (SELECT 1 FROM course_units u JOIN course_modules m ON m.id=u.module_id
       WHERE u.id=$3 AND m.course_id=$1))
     ON CONFLICT DO NOTHING RETURNING id`,
-    [
-      req.params.course,
-      scope === 'module' ? target : null,
-      scope === 'unit' ? target : null,
-      title.trim(),
-      JSON.stringify(prompts),
-      manual ? null : JSON.stringify(key),
-      minimum,
-    ],
-  );
-  if (!result.rowCount)
-    return res
-      .status(409)
-      .json({
-        error: 'Revisa el destino. Solo puede haber una prueba activa por curso, módulo o unidad.',
+      [
+        req.params.course,
+        scope === 'module' ? target : null,
+        scope === 'unit' ? target : null,
+        title.trim(),
+        JSON.stringify(prompts),
+        manual ? null : JSON.stringify(key),
+        minimum,
+      ],
+    );
+  } catch (error) {
+    await cleanUploads(paths);
+    if (req.files)
+      return res.status(502).json({
+        error:
+          'No se pudo guardar la prueba con sus archivos. Revisa el almacenamiento y vuelve a intentarlo.',
       });
-  res.status(201).json(result.rows[0]);
+    throw error;
+  }
+  if (!result.rowCount) await cleanUploads(paths);
+  if (!result.rowCount)
+    return res.status(409).json({
+      error: 'Revisa el destino. Solo puede haber una prueba activa por curso, módulo o unidad.',
+    });
+  res.status(201).json({ ...result.rows[0], questions: prompts });
 });
 
 router.post('/:course/manage/:id/archive', async (req, res) => {

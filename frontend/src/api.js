@@ -28,7 +28,7 @@ async function request(path, options = {}) {
 
 export const api = {
   assessment: (course, path, body) => request('/assessments/' + course + path,
-    body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+    body ? { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
   register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request('/auth/me'),

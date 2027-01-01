@@ -52,8 +52,8 @@ function getEmbedTarget(rawUrl, savedAspectRatio) {
   }
 }
 
-export default function ResourceViewer({ resource }) {
-  const [isOpen, setIsOpen] = useState(false);
+export default function ResourceViewer({ resource, initiallyOpen = false }) {
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const target = getEmbedTarget(resource.external_url || '', resource.metadata?.embedAspectRatio);
   if (!target) {
     return <a className="academic-resource-link" href={resource.external_url} target="_blank" rel="noopener noreferrer">{resource.title}</a>;

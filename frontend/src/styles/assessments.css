@@ -113,3 +113,63 @@
   color: var(--brand-dark);
   font-weight: 700;
 }
+
+.mastery .question-link label,
+.mastery .question-file label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 600;
+}
+.mastery .question-link,
+.mastery .question-file,
+.mastery .question-asset {
+  margin: 0.85rem 0;
+  min-width: 0;
+}
+.mastery .question-asset :is(img, iframe) {
+  display: block;
+  width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+  background: white;
+  border-radius: 10px;
+  margin-bottom: 0.5rem;
+}
+.mastery .question-asset iframe {
+  height: clamp(15rem, 50vh, 28rem);
+}
+.mastery .answer-sketch {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  background: white;
+  border: 1px solid #a3b5a8;
+  border-radius: 10px;
+  margin: 0.7rem 0;
+}
+.mastery .answer-sketch.is-editable {
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background-image: radial-gradient(#d4e5df 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.mastery .open-answers {
+  scroll-margin-top: 6rem;
+}
+.mastery .open-answers fieldset {
+  background: #fffefa;
+}
+.mastery .open-answers button[type='submit'] {
+  min-height: 44px;
+}
+.mastery .academic-resource-viewer__actions {
+  flex-wrap: wrap;
+}
+.mastery .academic-resource-viewer__frame {
+  max-width: 100%;
+}
+.mastery button:disabled {
+  cursor: default;
+}

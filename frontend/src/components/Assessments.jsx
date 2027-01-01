@@ -1,4 +1,12 @@
 import { useState, useEffect } from 'react';
+import {
+  FileField,
+  LinkField,
+  Materials,
+  OpenAnswers,
+  ResponseView,
+  parseLink,
+} from './AssessmentMedia.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import '../styles/assessments.css';
@@ -63,7 +71,11 @@ export default function Assessments({ courseId, modules, user, manage = false, c
           : 'Estas pruebas son opcionales. Tu avance y el acceso al material se mantienen con cualquier resultado.'}
       </p>
       {manage && (
-        <Editor {...{ targets, save, busy }} onPublish={(a) => setTests((list) => [...list, a])} />
+        <Editor
+          admin={user?.role === 'admin'}
+          {...{ targets, save, busy }}
+          onPublish={(a) => setTests((list) => [...list, a])}
+        />
       )}
       {manage && <h3>Por revisar · {records.length}</h3>}
       {manage &&
@@ -104,9 +116,12 @@ export default function Assessments({ courseId, modules, user, manage = false, c
             {manage ? (
               <>
                 {a.questions.map((q, i) => (
-                  <p key={i}>
-                    {i + 1}. {q.text}
-                  </p>
+                  <div key={i}>
+                    <p>
+                      {i + 1}. {q.text}
+                    </p>
+                    <Materials value={q} />
+                  </div>
                 ))}
                 <button
                   type="button"
@@ -130,7 +145,7 @@ export default function Assessments({ courseId, modules, user, manage = false, c
               </>
             ) : (
               <Attempt
-                {...{ a, user, attempts, busy, save }}
+                {...{ a, user, attempts, busy, save, call }}
                 add={(r) => setRecords((list) => [r, ...list])}
               />
             )}
@@ -160,7 +175,43 @@ function Status({ attempts, minimum, completed }) {
   );
 }
 
-function Attempt({ a, user, attempts, busy, save, add }) {
+function Submission({ attempt, questions, call }) {
+  const [data, setData] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [pending, setPending] = useState(false);
+  return (
+    <details
+      onToggle={async (e) => {
+        if (!e.currentTarget.open || pending || data) return;
+        setPending(true);
+        setProblem('');
+        try {
+          setData(await call('/mine/' + attempt.id));
+        } catch (err) {
+          setProblem(err.message);
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      <summary>Ver mi entrega</summary>
+      {pending && <p>Cargando…</p>}
+      {problem && <p role="alert">{problem}</p>}
+      {data &&
+        questions.map((q, i) => (
+          <div key={i}>
+            <b>
+              {i + 1}. {q.text}
+            </b>
+            <Materials value={q} />
+            {q.options ? <p>{q.options[data.answers[i]]}</p> : <ResponseView answer={data.answers[i]} />}
+          </div>
+        ))}
+    </details>
+  );
+}
+
+function Attempt({ a, user, attempts, busy, save, add, call }) {
   const [retry, setRetry] = useState(false);
   const latest = attempts[0];
   if (!user) return <Link to="/ingresar">Inicia sesión para responder y guardar tu resultado</Link>;
@@ -168,22 +219,34 @@ function Attempt({ a, user, attempts, busy, save, add }) {
     return (
       <>
         {attempts.map((t, i) => (
-          <p key={t.id}>
-            Intento {attempts.length - i} · {t.score === null ? 'En revisión' : t.score + '/100'}{' '}
-            {t.feedback && '— ' + t.feedback}
-          </p>
+          <div key={t.id}>
+            <p>
+              Intento {attempts.length - i} · {t.score === null ? 'En revisión' : t.score + '/100'}{' '}
+              {t.feedback && '— ' + t.feedback}
+            </p>
+            <Submission attempt={t} questions={a.questions} call={call} />
+          </div>
         ))}
         {latest.score !== null && <button onClick={() => setRetry(true)}>Volver a practicar</button>}
       </>
+    );
+  if (a.manual)
+    return (
+      <OpenAnswers
+        {...{ a, busy, save }}
+        add={(r) => {
+          add(r);
+          setRetry(false);
+        }}
+        cancel={retry ? () => setRetry(false) : null}
+      />
     );
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        const answers = a.questions.map((q, i) =>
-          a.manual ? data.get('q' + i) : Number(data.get('q' + i)),
-        );
+        const answers = a.questions.map((q, i) => Number(data.get('q' + i)));
         save(
           '/' + a.id + '/submit',
           { answers },
@@ -191,7 +254,7 @@ function Attempt({ a, user, attempts, busy, save, add }) {
             add(r);
             setRetry(false);
           },
-          a.manual ? 'Entrega enviada para revisión.' : 'Resultado guardado.',
+          'Resultado guardado.',
         );
       }}
     >
@@ -200,18 +263,15 @@ function Attempt({ a, user, attempts, busy, save, add }) {
           <legend>
             {i + 1}. {q.text}
           </legend>
-          {a.manual ? (
-            <textarea name={'q' + i} required maxLength={3000} aria-label={'Respuesta ' + (i + 1)} />
-          ) : (
-            q.options.map((o, j) => (
-              <label key={j}>
-                <input required type="radio" name={'q' + i} value={j} /> {o}
-              </label>
-            ))
-          )}
+          <Materials value={q} />
+          {q.options.map((o, j) => (
+            <label key={j}>
+              <input required type="radio" name={'q' + i} value={j} /> {o}
+            </label>
+          ))}
         </fieldset>
       ))}
-      <button disabled={busy}>{a.manual ? 'Enviar para revisión' : 'Calificar mi prueba'}</button>
+      <button disabled={busy}>Calificar mi prueba</button>
       {retry && (
         <button type="button" onClick={() => setRetry(false)}>
           Cancelar
@@ -230,7 +290,8 @@ function Review({ r, save, busy, done }) {
       {r.questions.map((q, i) => (
         <div key={i}>
           <b>{q.text}</b>
-          <p>{r.answers[i]}</p>
+          <Materials value={q} />
+          <ResponseView answer={r.answers[i]} />
         </div>
       ))}
       {r.own ? (
@@ -263,7 +324,17 @@ function Review({ r, save, busy, done }) {
   );
 }
 
-function Editor({ targets, save, busy, onPublish }) {
+function Editor({ targets, save, busy, onPublish, admin }) {
+  const [media, setMedia] = useState([]);
+  const [issue, setIssue] = useState('');
+  function update(i, patch) {
+    setIssue('');
+    setMedia((old) => {
+      const next = [...old];
+      next[i] = { ...old[i], ...patch };
+      return next;
+    });
+  }
   const [manual, setManual] = useState(false);
   const [count, setCount] = useState(1);
   return (
@@ -277,6 +348,7 @@ function Editor({ targets, save, busy, onPublish }) {
           const [scope, target] = f.get('target').split(':');
           const questions = Array.from({ length: count }, (_, i) => ({
             text: f.get('q' + i),
+            ...parseLink(media[i]?.raw),
             ...(!manual && { options: f.getAll('o' + i), correct: Number(f.get('c' + i)) }),
           }));
           const data = {
@@ -287,17 +359,36 @@ function Editor({ targets, save, busy, onPublish }) {
             manual,
             questions,
           };
+          if (questions.some((q) => q.error)) {
+            setIssue('Corrige el enlace antes de publicar.');
+            return;
+          }
+          const uploads = new FormData();
+          let bytes = 0;
+          media.slice(0, count).forEach((m, i) => {
+            if (m?.file && admin) {
+              bytes += m.file.size;
+              uploads.append('file' + i, m.file);
+            }
+          });
+          if (bytes > 15 * 1024 * 1024) {
+            setIssue('El conjunto de archivos supera 15 MB. Quita o reduce un archivo.');
+            return;
+          }
+          uploads.append('payload', JSON.stringify(data));
           save(
             '/manage/create',
-            data,
+            bytes ? uploads : data,
             (result) => {
               onPublish({
-                ...result,
                 ...data,
+                ...result,
                 module_id: scope === 'module' ? target : null,
                 unit_id: scope === 'unit' ? target : null,
               });
               form.reset();
+              setMedia([]);
+              setIssue('');
               setCount(1);
               setManual(false);
               form.closest('details').open = false;
@@ -334,17 +425,26 @@ function Editor({ targets, save, busy, onPublish }) {
           Nota mínima sobre 100
           <input type="number" name="minimum" required min="1" max="100" defaultValue="70" />
         </label>
+        <p>
+          {admin
+            ? 'Cada pregunta admite un enlace y una imagen o PDF. Máximo de 15 MB entre todos los archivos.'
+            : 'Puedes añadir un enlace a cada pregunta.'}
+        </p>
         {!manual && <p>Marca la opción correcta de cada pregunta. Todas valen lo mismo.</p>}
         {Array.from({ length: count }, (_, i) => (
           <fieldset key={i}>
             <legend>Pregunta {i + 1}</legend>
             <textarea
               name={'q' + i}
-              required
+              required={!media[i]?.raw?.trim() && !media[i]?.file}
               maxLength={600}
               aria-label={'Enunciado ' + (i + 1)}
-              placeholder="Escribe el enunciado"
+              placeholder="Escribe una pregunta o añade un recurso"
             />
+            <LinkField index={i} raw={media[i]?.raw || ''} change={(raw) => update(i, { raw })} />
+            {admin && (
+              <FileField index={i} file={media[i]?.file} change={(file) => update(i, { file })} />
+            )}
             {!manual &&
               [0, 1, 2].map((j) => (
                 <div className="answer-row" key={j}>
@@ -372,10 +472,18 @@ function Editor({ targets, save, busy, onPublish }) {
           </button>
         )}
         {count > 1 && (
-          <button type="button" onClick={() => setCount(count - 1)}>
+          <button
+            type="button"
+            onClick={() => {
+              setMedia((old) => old.slice(0, count - 1));
+              setCount(count - 1);
+              setIssue('');
+            }}
+          >
             Quitar última
           </button>
         )}
+        {issue && <p role="alert">{issue}</p>}
         <button disabled={busy}>Publicar prueba</button>
       </form>
     </details>
